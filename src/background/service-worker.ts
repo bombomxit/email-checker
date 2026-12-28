@@ -18,10 +18,12 @@ const MAX_SINGLE_NOTIFICATIONS = 3;
 const NOTIFICATION_PREFIX = 'gmail|';
 const OPEN_POPUP_ATTEMPTS = 4;
 
+const startSyncAlarm = () => chrome.alarms.create(SYNC_ALARM_NAME, { periodInMinutes: SYNC_INTERVAL_MINUTES });
+
 /** Chỉ tạo alarm khi thiếu, vì tạo lại mỗi lần worker thức dậy sẽ reset đồng hồ. */
 export async function ensureSyncAlarm(): Promise<void> {
   const alarm = await chrome.alarms.get(SYNC_ALARM_NAME);
-  if (alarm?.periodInMinutes !== SYNC_INTERVAL_MINUTES) await chrome.alarms.create(SYNC_ALARM_NAME, { periodInMinutes: SYNC_INTERVAL_MINUTES });
+  if (alarm?.periodInMinutes !== SYNC_INTERVAL_MINUTES) await startSyncAlarm();
 }
 
 export async function syncAndNotify(accounts: Account[]): Promise<SyncSummary[]> {
@@ -113,13 +115,16 @@ async function openNotification(notificationId: string): Promise<void> {
 
 const googleAccounts = async () => (await accountRepo.list()).filter((account) => account.provider === 'google');
 
+/** Tài khoản cần đăng nhập lại phải chờ người dùng nên lịch nền bỏ qua. */
+const scheduledOnly = (accounts: Account[]) => accounts.filter((account) => account.status !== 'needs_reauth');
+
 let scheduledSync: Promise<void> | undefined;
 
 /** Bỏ qua alarm mới khi lượt nền trước vẫn đang chạy. */
 export function runScheduledSync(): Promise<void> {
   if (scheduledSync) return scheduledSync;
   const run = async () => {
-    const accounts = (await googleAccounts()).filter((account) => account.status !== 'needs_reauth');
+    const accounts = scheduledOnly(await googleAccounts());
     const synced = new Set((await syncAndNotify(accounts)).filter((result) => result.ok).map((result) => result.accountId));
     // Chuẩn bị sẵn token và nội dung thư để lúc người dùng bấm không phải chờ. Lỗi thì để lượt sau.
     await Promise.all(accounts.filter((account) => synced.has(account.id)).map(async (account) => {
@@ -131,17 +136,29 @@ export function runScheduledSync(): Promise<void> {
   return scheduledSync;
 }
 
+/**
+ * Kiểm tra đủ mọi hộp rồi thì lượt nền kế tiếp đếm lại từ đầu, tính từ lúc xong.
+ * Đặt lại cả lúc bắt đầu để lượt nền không chạy chồng lên giữa chừng.
+ */
+export async function syncNow(accountIds: string[]): Promise<SyncSummary[]> {
+  const accounts = await googleAccounts();
+  const coversAll = scheduledOnly(accounts).every((account) => accountIds.includes(account.id));
+  if (coversAll) await startSyncAlarm();
+  const results = await syncAndNotify(accounts.filter((account) => accountIds.includes(account.id)));
+  if (coversAll) await startSyncAlarm();
+  return results;
+}
+
 function handle(request: WorkerRequest): Promise<unknown> {
   if (request.type === 'connect') return connect(request.email);
   if (request.type === 'send-mail') return send(request.accountId, request.mail);
   if (request.type === 'mail-action') return runMailAction(request);
-  return googleAccounts().then((accounts) => syncAndNotify(accounts.filter((account) => request.accountIds.includes(account.id))));
+  return syncNow(request.accountIds);
 }
 
 if (globalThis.chrome?.alarms?.onAlarm) {
   chrome.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name !== SYNC_ALARM_NAME) return;
-    // Tài khoản cần đăng nhập lại phải chờ người dùng.
     void runScheduledSync().catch(() => undefined);
   });
   chrome.runtime.onMessage.addListener((request: WorkerRequest, sender, sendResponse) => {

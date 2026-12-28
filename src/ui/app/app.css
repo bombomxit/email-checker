@@ -1,50 +1,29 @@
 /* Phong bì trắng, mực xanh đen, đỏ thùng thư. Màu còn lại đến từ tem của từng hộp thư. */
 :root {
   color-scheme: light dark;
-  --paper: #ffffff;
-  --rail: #f1f2f7;
-  --ink: #1a2033;
-  --ink-soft: #596079;
-  --line: #e1e4ed;
-  --hover: #f4f5fa;
-  --active: #ffffff;
-  --primary: #1a2033;
-  --primary-ink: #ffffff;
-  --red: #d42a22;
-  --red-soft: #fdecea;
-  --star: #b26a00;
-  --focus: #2f5aa8;
-  --stamp-paper: #ffffff;
-  --stamp-edge: #c6cbd9;
-  --edge: #c6cbd9;
-  --toast: #1a2033;
-  --toast-ink: #ffffff;
-  --shadow: 0 8px 24px rgb(26 32 51 / 0.2);
+  --paper: light-dark(#ffffff, #1d2030);
+  --rail: light-dark(#f1f2f7, #151826);
+  --ink: light-dark(#1a2033, #eceef6);
+  --ink-soft: light-dark(#596079, #a4abc2);
+  --line: light-dark(#e1e4ed, #323750);
+  --hover: light-dark(#f4f5fa, #262a3d);
+  --active: light-dark(#ffffff, #2a2f45);
+  --primary: light-dark(#1a2033, #eceef6);
+  --primary-ink: light-dark(#ffffff, #1a2033);
+  --red: light-dark(#d42a22, #ff7a6e);
+  --red-soft: light-dark(#fdecea, #44252a);
+  --star: light-dark(#b26a00, #f0b453);
+  --focus: light-dark(#2f5aa8, #8fb0f0);
+  --stamp-paper: light-dark(#ffffff, #f4f5fa);
+  --stamp-edge: light-dark(#c6cbd9, #f4f5fa);
+  --edge: light-dark(#c6cbd9, #4a5070);
+  --toast: light-dark(#1a2033, #eceef6);
+  --toast-ink: light-dark(#ffffff, #1a2033);
+  --shadow: 0 8px 24px light-dark(rgb(26 32 51 / 0.2), rgb(0 0 0 / 0.5));
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #1d2030;
-    --rail: #151826;
-    --ink: #eceef6;
-    --ink-soft: #a4abc2;
-    --line: #323750;
-    --hover: #262a3d;
-    --active: #2a2f45;
-    --primary: #eceef6;
-    --primary-ink: #1a2033;
-    --red: #ff7a6e;
-    --red-soft: #44252a;
-    --star: #f0b453;
-    --focus: #8fb0f0;
-    --stamp-paper: #f4f5fa;
-    --stamp-edge: #f4f5fa;
-    --edge: #4a5070;
-    --toast: #eceef6;
-    --toast-ink: #1a2033;
-    --shadow: 0 8px 24px rgb(0 0 0 / 0.5);
-  }
-}
+/* Nút sáng tối đặt data-theme. Không có thì theo hệ điều hành. */
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
 
 *, *::before, *::after { box-sizing: border-box; }
 * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink-soft) 40%, transparent) transparent; }
@@ -88,12 +67,17 @@ svg { flex-shrink: 0; }
 .text-button:hover { text-decoration-color: currentColor; }
 .tool { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 9px; border-radius: 6px; color: var(--ink); white-space: nowrap; }
 .tool:hover:not(:disabled) { background: var(--hover); }
+.sync-button { gap: 5px; padding: 0 7px; color: var(--ink-soft); }
+.sync-button:hover:not(:disabled) { color: var(--ink); }
+/* Bề rộng cố định để nút không giật khi số đổi từ 10 xuống 9. */
+.sync-seconds { width: 22px; font-size: 12px; font-variant-numeric: tabular-nums; text-align: left; }
 .star { color: var(--star); }
 .confirm { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; white-space: nowrap; }
 
 /* Tem */
 .stamp-paper { fill: var(--stamp-paper); stroke: var(--stamp-edge); stroke-width: 0.8; stroke-linejoin: round; }
 .stamp-ink { fill: var(--ink); }
+.rail .stamp-ink { fill: light-dark(#1a2033, #4b5472); }
 .stamp text { fill: #ffffff; font-weight: 600; font-variant-numeric: tabular-nums; }
 .stamp-waves { fill: none; stroke: #ffffff; stroke-width: 1.2; opacity: 0.75; }
 .stamp-envelope { fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-linejoin: round; }
@@ -104,16 +88,12 @@ svg { flex-shrink: 0; }
 .postmark circle, .postmark path { fill: none; stroke: var(--ink); stroke-width: 1.1; }
 .postmark text { fill: var(--ink); font-variant-numeric: tabular-nums; }
 
-@media (prefers-color-scheme: dark) {
-  .rail .stamp-ink { fill: #4b5472; }
-}
-
 /* Cột hộp thư */
 .rail { display: flex; flex-direction: column; min-height: 0; background: var(--rail); border-right: 1px solid var(--line); }
 .compose-button { margin: 12px 12px 8px; height: 36px; }
 .rail nav { flex: 1; min-height: 0; padding: 4px 6px; overflow-y: auto; }
-.box { display: grid; grid-template-columns: 35px minmax(0, 1fr); align-items: center; gap: 11px; width: 100%; padding: 6px; border-radius: 6px; text-align: left; }
-.box:hover { background: color-mix(in srgb, var(--active) 55%, transparent); }
+.box, .rail-add { display: grid; grid-template-columns: 35px minmax(0, 1fr); align-items: center; gap: 11px; width: 100%; padding: 6px; border-radius: 6px; text-align: left; }
+.box:hover, .rail-add:hover { background: color-mix(in srgb, var(--active) 55%, transparent); }
 .box[aria-current] { background: var(--active); box-shadow: 0 0 0 1px var(--line); }
 .box-stamp { position: relative; display: grid; }
 .box-unread { position: absolute; top: -7px; right: -8px; min-width: 16px; padding: 0 4px; border-radius: 9px; background: var(--red); box-shadow: 0 0 0 2px var(--rail); color: var(--paper); font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 16px; text-align: center; }
@@ -132,9 +112,19 @@ svg { flex-shrink: 0; }
 .rail .copy-email:has([role=status]) { background: var(--ink); color: var(--paper); }
 .box-alert { display: flex; align-items: center; gap: 5px; margin: -2px 4px 6px 52px; color: var(--red); font-size: 11.5px; white-space: nowrap; }
 .box-alert button { font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
-.rail-foot { display: flex; align-items: center; gap: 4px; padding: 8px; border-top: 1px solid var(--line); }
-.rail-add { display: flex; flex: 1; align-items: center; gap: 8px; height: 34px; padding: 0 8px; border-radius: 6px; font-weight: 500; }
-.rail-add:hover, .rail .icon-button:hover { background: var(--active); }
+.rail-foot { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px 8px 8px; border-top: 1px solid var(--line); }
+.rail-add, .rail-settings { color: var(--ink-soft); }
+.rail-settings { font-weight: 500; }
+.rail-add:hover, .rail-settings:hover { color: var(--ink); }
+.rail-add .stamp-empty rect { stroke: var(--edge); }
+.rail-add:hover .stamp-empty :is(rect, path) { stroke: currentColor; }
+.rail-settings { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px; border-radius: 6px; }
+.rail-settings:hover { background: var(--active); }
+/* Công tắc hai ô, ô sáng lên là nền đang dùng. */
+.theme-switch { display: flex; padding: 2px; border-radius: 7px; background: light-dark(var(--line), var(--paper)); }
+.theme-switch span { display: grid; place-items: center; width: 28px; height: 24px; border-radius: 5px; color: var(--ink-soft); }
+.theme-switch[data-theme=light] span:first-child, .theme-switch[data-theme=dark] span:last-child { background: light-dark(var(--paper), var(--line)); color: var(--ink); }
+.theme-switch:hover span { color: var(--ink); }
 
 /* Khung nội dung. Danh sách nằm yên bên dưới để quay lại vẫn đúng chỗ đang cuộn. */
 .content { position: relative; min-width: 0; min-height: 0; }
@@ -175,10 +165,7 @@ svg { flex-shrink: 0; }
 .row-check input { opacity: 0; }
 .row:hover .row-check input, .row-check input:focus-visible, .list-scroll:has(.row.checked) .row-check input { opacity: 1; }
 .row:hover .avatar, .row-check input:focus-visible + .avatar, .list-scroll:has(.row.checked) .avatar { visibility: hidden; }
-.avatar { display: inline-grid; place-items: center; flex-shrink: 0; border-radius: 50%; background: color-mix(in srgb, var(--tone) 15%, var(--paper)); color: var(--tone); font-weight: 600; line-height: 1; }
-@media (prefers-color-scheme: dark) {
-  .avatar { background: color-mix(in srgb, var(--tone) 38%, var(--paper)); color: color-mix(in srgb, var(--tone) 28%, #ffffff); }
-}
+.avatar { display: inline-grid; place-items: center; flex-shrink: 0; border-radius: 50%; background: light-dark(color-mix(in srgb, var(--tone) 15%, var(--paper)), color-mix(in srgb, var(--tone) 38%, var(--paper))); color: light-dark(var(--tone), color-mix(in srgb, var(--tone) 28%, #ffffff)); font-weight: 600; line-height: 1; }
 .row-check input { width: 15px; height: 15px; margin: 0; accent-color: var(--primary); cursor: pointer; }
 .row-open { flex: 1; min-width: 0; padding: 8px 14px 9px 0; text-align: left; }
 .row-open:focus-visible { outline-offset: -2px; }

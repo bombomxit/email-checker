@@ -32,6 +32,7 @@ Extension chỉ có một trang là `popup.html`, 800×600. Dashboard và trang 
 
 - `src/ui/app/App.tsx` — điều hướng giữa các màn, phím tắt, khôi phục chỗ đang dở. `app.css` là visual system.
 - `src/ui/components/` — cột hộp thư, danh sách, màn đọc, soạn thư, thêm hộp thư, cài đặt, toast, iframe hiển thị email.
+- `src/ui/theme.ts` — chọn nền sáng hoặc tối.
 - `src/ui/feed.ts` — thứ tự tab, số đếm, chọn và sắp xếp thư (hàm thuần, có test). `use-feed.ts` tải thư cũ và kết quả tìm kiếm.
 - `src/ui/use-mailbox.ts` — tài khoản, cache và thao tác thư cho UI.
 - `src/gmail/google-auth.ts` — Chrome Identity OAuth, lưu token, gia hạn ngầm và revoke.

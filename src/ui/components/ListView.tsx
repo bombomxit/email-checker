@@ -6,6 +6,7 @@ import { countOf, VIEWS, type ViewId } from '@/ui/feed';
 import type { Feed } from '@/ui/use-feed';
 import { ConfirmButton } from './ConfirmButton';
 import { MessageRow } from './MessageRow';
+import { SyncButton } from './SyncButton';
 
 type Props = {
   feed: Feed;
@@ -62,7 +63,7 @@ export function ListView({ feed, accounts, scope, view, search, syncing, checked
         <input ref={searchRef} type="search" aria-label="Tìm trong Gmail" placeholder="Tìm trong toàn bộ Gmail" value={search} onChange={(event) => onSearch(event.target.value)} />
       </label>
       <ConfirmButton key={scope.map((account) => account.id).join()} className="tool" disabled={unread === 0} title={unread > 0 ? 'Đánh dấu mọi thư trong hộp đang xem là đã đọc' : 'Không còn thư chưa đọc'} label={<><CheckCheck size={16} />Đọc hết</>} question={`Đánh dấu ${unread.toLocaleString('vi-VN')} thư là đã đọc?`} confirmLabel="Đọc hết" onConfirm={onMarkAllRead} />
-      <button className="icon-button" disabled={syncing} aria-label="Cập nhật thư" title={lastSync > 0 ? `Cập nhật thư, lần cuối lúc ${shortTime(lastSync)}` : 'Cập nhật thư'} onClick={onSync}><RefreshCw size={17} className={syncing ? 'spin' : ''} /></button>
+      <SyncButton scope={scope} syncing={syncing} onSync={onSync} />
     </header>
 
     {checked.length > 0

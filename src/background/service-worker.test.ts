@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { accountRepo } from '@/storage/repositories';
 import { syncAccounts } from '@/sync/sync-service';
 import type { Account } from '@/shared/types';
-import { ensureSyncAlarm, runScheduledSync } from './service-worker';
+import { ensureSyncAlarm, runScheduledSync, syncNow } from './service-worker';
 
 vi.mock('@/sync/sync-service', () => ({ syncAccounts: vi.fn() }));
 
@@ -33,5 +33,24 @@ describe('background sync scheduling', () => {
     await Promise.all([first, second]);
     await runScheduledSync();
     expect(syncAccounts).toHaveBeenCalledTimes(2);
+  });
+
+  it('restarts the countdown when a manual sync of every mailbox ends', async () => {
+    const accounts = [{ id: 'a', status: 'connected' }, { id: 'b', status: 'error' }, { id: 'c', status: 'needs_reauth' }].map((account) => ({ ...account, provider: 'google' }) as Account);
+    vi.spyOn(accountRepo, 'list').mockResolvedValue(accounts);
+    const steps: string[] = [];
+    vi.stubGlobal('chrome', { alarms: { create: vi.fn(async () => { steps.push('alarm'); }) } });
+    vi.mocked(syncAccounts).mockImplementation(async () => { steps.push('sync'); return []; });
+    await syncNow(['a', 'b']);
+    expect(steps).toEqual(['alarm', 'sync', 'alarm']);
+  });
+
+  it('keeps the schedule when a manual sync skips some mailboxes', async () => {
+    vi.spyOn(accountRepo, 'list').mockResolvedValue(['a', 'b'].map((id) => ({ id, provider: 'google', status: 'connected' }) as Account));
+    const create = vi.fn(async () => undefined);
+    vi.stubGlobal('chrome', { alarms: { create } });
+    vi.mocked(syncAccounts).mockResolvedValue([]);
+    await syncNow(['a']);
+    expect(create).not.toHaveBeenCalled();
   });
 });

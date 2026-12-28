@@ -83,6 +83,6 @@ Kiểm tra version trên card, bấm Reload, đóng popup cũ rồi mở popup m
 
 ## Đã kiểm tra tới đâu
 
-Tính đến 28/12/2026, bản 0.3.3 đã chạy trong Chromium với server Google giả lập: kết nối, gia hạn ngầm, đăng nhập lại, sync nền, đọc, tìm kiếm, trả lời, gửi, tải file đính kèm, thao tác thư và xóa dữ liệu.
+Tính đến 28/12/2026, bản 0.3.6 đã chạy trong Chromium với server Google giả lập: kết nối, gia hạn ngầm, đăng nhập lại, sync nền, đọc, tìm kiếm, trả lời, gửi, tải file đính kèm, thao tác thư và xóa dữ liệu.
 
-Ngày 26/12/2026 đã xác nhận đăng nhập và đồng bộ ban đầu với bốn tài khoản thật, gồm Gmail cá nhân và Google Workspace. Chưa kiểm tra gửi thư, tải file đính kèm, ảnh đại diện và tốc độ phản hồi của bản 0.3.3 trên Gmail thật.
+Ngày 26/12/2026 đã xác nhận đăng nhập và đồng bộ ban đầu với bốn tài khoản thật, gồm Gmail cá nhân và Google Workspace. Ngày 28/12/2026 đã thấy ảnh đại diện hiện đúng trên bốn tài khoản đó. Chưa kiểm tra gửi thư, tải file đính kèm và tốc độ phản hồi trên Gmail thật.

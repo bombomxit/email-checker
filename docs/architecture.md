@@ -10,6 +10,7 @@ Popup đóng ngay khi mất focus, nên việc nào kéo dài hoặc làm mất 
 | --- | --- | --- |
 | Tài khoản, thư đã tải, sync state | IndexedDB (Dexie) | UI đọc qua `liveQuery` nên worker ghi là popup tự cập nhật |
 | Token, cài đặt thông báo, thư nháp | `chrome.storage.local` | Còn nguyên khi tắt trình duyệt |
+| Nền sáng hoặc tối đã chọn | `localStorage` | Đọc được ngay trước lần vẽ đầu tiên nên popup không chớp màu |
 | Màn đang mở, tiến trình đăng nhập | `chrome.storage.session` | Mở lại popup trong 5 phút thì về đúng chỗ đang dở |
 
 Hai bảng `labels` và `threads` còn trong schema nhưng không có code nào ghi vào.
@@ -46,9 +47,11 @@ Giới hạn nằm ở `INBOX_WINDOW` và `UNREAD_WINDOW` trong `src/shared/cons
 
 Spec ban đầu dự định dùng `historyId`. Bản hiện tại dùng snapshot vì đơn giản hơn và không phải xử lý `historyId` hết hạn.
 
-Hai tài khoản chạy cùng lúc. Lỗi của một tài khoản không chặn tài khoản khác. Mỗi tài khoản có một lock (`navigator.locks`) dùng chung giữa popup và service worker.
+Mọi tài khoản được kiểm tra trong cùng một lượt, hai tài khoản chạy một lúc. Lỗi của một tài khoản không chặn tài khoản khác. Mỗi tài khoản có một lock (`navigator.locks`) dùng chung giữa popup và service worker.
 
-`chrome.alarms` đặt lịch sync mỗi 30 giây. Lượt chạy nền tiếp theo được bỏ qua nếu lượt trước chưa hoàn tất; trình duyệt có thể trì hoãn alarm. Thông báo chỉ hiện từ lần sync thứ hai trở đi, để lần kết nối đầu không báo dồn thư cũ.
+`chrome.alarms` đặt lịch sync mỗi 30 giây. Lượt chạy nền tiếp theo được bỏ qua nếu lượt trước chưa hoàn tất; trình duyệt có thể trì hoãn alarm. Khi popup yêu cầu sync đủ mọi hộp, `syncNow()` đặt lại alarm lúc bắt đầu, để lượt nền không chạy chồng, và lúc xong, để lượt kế tiếp cách đúng 30 giây. Sync riêng vài hộp thì giữ nguyên lịch, nếu không các hộp còn lại bị kiểm tra trễ.
+
+Thông báo chỉ hiện từ lần sync thứ hai trở đi, để lần kết nối đầu không báo dồn thư cũ.
 
 ## Ảnh đại diện
 

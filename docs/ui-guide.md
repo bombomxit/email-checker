@@ -10,7 +10,9 @@ Mỗi hộp thư là một con tem chân dung: ảnh Google của tài khoản t
 
 ## Màu
 
-Token nằm ở đầu `src/ui/app/app.css`, có bộ light và dark theo hệ điều hành.
+Token nằm ở đầu `src/ui/app/app.css`, mỗi màu khai báo cả hai bản bằng `light-dark(<sáng>, <tối>)`. Không dùng `@media (prefers-color-scheme)`, vì khối đó không biết người dùng đã bấm nút.
+
+Mặc định theo hệ điều hành. Công tắc sáng/tối ở cuối cột trái đặt `data-theme` trên thẻ `html` và nhớ lựa chọn (`src/ui/theme.ts`). Chọn lại đúng nền của hệ điều hành thì quay về chế độ tự theo.
 
 - Đỏ chỉ có nghĩa "chưa đọc", "đang chọn tab" hoặc "cần chú ý". Không dùng để trang trí, và không có trong bảng màu tem.
 - Mực xanh đen dùng cho chữ và nút chính.
@@ -33,6 +35,9 @@ Chữ dùng Be Vietnam Pro, đóng gói sẵn trong extension. Chrome chèn `fon
 
 800×600 là kích thước lớn nhất Chrome cho phép. Cột trái 212px là hộp thư, phần còn lại đổi theo màn đang mở. Danh sách luôn nằm trong DOM và chỉ ẩn đi, để quay lại đúng vị trí cuộn.
 
+- Cột trái: ô tem trống **Thêm hộp thư** nằm ngay sau hộp thư cuối cùng, vì nó thêm vào chính danh sách đó. Chữ có hai dòng như các hộp thư để cả cột thẳng hàng. Cuối cột chỉ có **Cài đặt** và công tắc sáng/tối.
+- Bấm chuột vào nút ở cột trái thì nhả focus ngay. Giữ focus thì lần gõ phím sau Chrome vẽ viền quanh nút đó. Đi bằng phím Tab vẫn có viền.
+
 - Hàng tab có 6 mục nên số từ 1.000 viết gọn (`3,9k`), rê chuột thấy số đủ. Riêng số chưa đọc ghi đủ tới 9.999. Thêm tab hoặc đổi tên dài hơn phải kiểm tra lại với số lớn.
 - **Đọc hết** áp dụng cho hộp đang chọn, hỏi lại ngay tại chỗ, có hoàn tác, và tắt khi không còn thư chưa đọc.
 - Khung đọc phải giữ `scrollbar-gutter: stable`. Email rộng được thu nhỏ theo bề ngang đo lúc tải, thanh cuộn hiện ra sau đó sẽ làm email tràn ngang.
@@ -40,6 +45,8 @@ Chữ dùng Be Vietnam Pro, đóng gói sẵn trong extension. Chrome chèn `fon
 - `MessageRow` dùng `memo`, nên callback truyền vào phải bọc bằng `useLatest`.
 
 ## Trạng thái
+
+Nút cập nhật hiện số giây tới lượt kiểm tra nền kế tiếp, đọc từ lịch thật của `chrome.alarms`. Icon xoay khi đang kiểm tra, kể cả lượt nền. Bấm nút thì kiểm tra mọi hộp thư, dù đang xem hộp nào. Trong lúc đó số để trống, xong mới đếm lại từ 30. Không hiện số khi chỉ có hộp demo hoặc hộp cần đăng nhập lại, vì lịch nền bỏ qua các hộp đó.
 
 Bấm sao, đã đọc, lưu trữ hoặc xóa thì màn hình đổi ngay, không chờ Gmail. Gmail từ chối thì thư trở lại như cũ kèm thông báo lỗi.
 

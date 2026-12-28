@@ -1,8 +1,10 @@
-import { PenLine, Plus, Settings, TriangleAlert } from 'lucide-react';
+import type { MouseEvent } from 'react';
+import { Moon, PenLine, Settings, Sun, TriangleAlert } from 'lucide-react';
 import type { Account } from '@/shared/types';
+import { useTheme } from '@/ui/theme';
 import { needsAttention } from '@/ui/use-mailbox';
 import { CopyEmail } from './CopyEmail';
-import { AccountStamp, AllStamp } from './Stamp';
+import { AccountStamp, AllStamp, EmptyStamp } from './Stamp';
 
 type Props = {
   accounts: Account[];
@@ -17,9 +19,16 @@ type Props = {
   onError: (text: string) => void;
 };
 
+/** Bấm chuột xong thì nhả focus, nếu không lần gõ phím kế tiếp Chrome vẽ viền quanh nút vừa bấm. detail = 0 là bấm bằng phím. */
+const releaseFocus = (event: MouseEvent) => {
+  if (event.detail > 0) (event.target as Element).closest('button')?.blur();
+};
+
 export function AccountRail({ accounts, selected, hasDraft, onSelect, onCompose, onAdd, onSettings, onReconnect, onRetry, onError }: Props) {
+  const { theme, toggleTheme } = useTheme();
+  const themeLabel = theme === 'dark' ? 'Chuyển sang nền sáng' : 'Chuyển sang nền tối';
   const total = accounts.reduce((sum, account) => sum + account.unreadCount, 0);
-  return <aside className="rail">
+  return <aside className="rail" onClick={releaseFocus}>
     <button className="button button-primary compose-button" onClick={onCompose}><PenLine size={15} />{hasDraft ? 'Viết tiếp nháp' : 'Soạn thư'}</button>
     <nav aria-label="Hộp thư">
       <ul>
@@ -34,11 +43,15 @@ export function AccountRail({ accounts, selected, hasDraft, onSelect, onCompose,
               : <button title={account.lastError} onClick={() => onRetry(account)}>Lỗi, thử lại</button>}
           </div>}
         </li>)}
+        <li><button className="rail-add" onClick={onAdd}>
+          <EmptyStamp />
+          <span className="box-text"><span className="box-name">Thêm hộp thư</span><span className="box-hint">Gmail hoặc mail công ty</span></span>
+        </button></li>
       </ul>
     </nav>
     <div className="rail-foot">
-      <button className="rail-add" onClick={onAdd}><Plus size={16} />Thêm hộp thư</button>
-      <button className="icon-button" title="Cài đặt" aria-label="Cài đặt" onClick={onSettings}><Settings size={17} /></button>
+      <button className="rail-settings" onClick={onSettings}><Settings size={17} />Cài đặt</button>
+      <button className="theme-switch" data-theme={theme} title={themeLabel} aria-label={themeLabel} onClick={toggleTheme}><span><Sun size={15} /></span><span><Moon size={15} /></span></button>
     </div>
   </aside>;
 }

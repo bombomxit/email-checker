@@ -196,7 +196,7 @@ export function App() {
       <ListView
         feed={{ ...feed, loading: feed.loading || pendingSearch }}
         accounts={accounts} scope={scope} view={view} search={search} syncing={syncing} checkedIds={checkedIds} searchRef={searchRef} hidden={screen.name !== 'list'}
-        onView={selectView} onSearch={(text) => { setSearch(text); setCheckedIds([]); }} onSync={() => void mailbox.sync(scope)} onMarkAllRead={() => void mailbox.markAllRead(scope)}
+        onView={selectView} onSearch={(text) => { setSearch(text); setCheckedIds([]); }} onSync={() => void mailbox.sync()} onMarkAllRead={() => void mailbox.markAllRead(scope)}
         onOpen={open} onCheck={toggleCheck} onClearChecked={() => setCheckedIds([])} onAct={act}
       />
       {screen.name === 'read' && readingAccount && <ReadView id={screen.id} account={readingAccount} message={reading} previous={previous} next={next} onLoaded={(messages) => { feed.put(messages); void cacheContent(messages); }} onOpen={open} onAct={act} onReply={reply} onBack={back} onError={showError} />}
