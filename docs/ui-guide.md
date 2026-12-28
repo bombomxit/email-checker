@@ -41,6 +41,8 @@ Chữ dùng Be Vietnam Pro, đóng gói sẵn trong extension. Chrome chèn `fon
 
 ## Trạng thái
 
+Bấm sao, đã đọc, lưu trữ hoặc xóa thì màn hình đổi ngay, không chờ Gmail. Gmail từ chối thì thư trở lại như cũ kèm thông báo lỗi.
+
 Mỗi màn phải có đủ loading, empty, error và disabled, viết bằng chữ và chỉ rõ bước tiếp theo. Lỗi của một hộp thư hiện ngay dưới hộp đó.
 
 ## Icon extension

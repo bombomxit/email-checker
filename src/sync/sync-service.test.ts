@@ -6,7 +6,7 @@ import { INBOX_WINDOW } from '@/shared/constants';
 import type { GmailMessage } from '@/shared/types';
 import { accountRepo, messageRepo } from '@/storage/repositories';
 import { resetDb } from '@/test/reset-db';
-import { syncAccount, syncAccounts } from './sync-service';
+import { fillContent, syncAccount, syncAccounts } from './sync-service';
 
 beforeEach(resetDb);
 
@@ -21,7 +21,7 @@ function inboxAdapter(accountId: string, initial: GmailMessage[]) {
       const unreadIds = state.mails.filter((item) => !item.isRead).map((item) => item.id);
       return { recentIds: state.mails.map((item) => item.id), unreadIds, starredIds: state.mails.filter((item) => item.isStarred).map((item) => item.id), unreadCount: state.unreadCount ?? unreadIds.length, counts: { inbox: 900, starred: 1, sent: 2, trash: 3, all: 906 } };
     },
-    getMessages: vi.fn(async (ids: string[]) => state.mails.filter((item) => ids.includes(item.id)).map((item) => ({ ...item, accountId }))),
+    getMessages: vi.fn(async (ids: string[], detail = 'full') => state.mails.filter((item) => ids.includes(item.id)).map((item) => ({ ...item, accountId, ...(detail === 'full' ? { attachments: [] } : {}) }))),
     applyAction: async () => undefined,
     ...unused,
   };
@@ -39,6 +39,21 @@ describe('sync', () => {
     state.mails = many.slice(0, 3);
     await syncAccount(account.id, adapter);
     expect((await accountRepo.get(account.id))?.windowEnd).toBeUndefined();
+  });
+
+  it('fills in missing content a few messages at a time, unread first', async () => {
+    const account = await accountService.addMockAccount('a@gmail.com');
+    const many = Array.from({ length: 25 }, (_, index) => mail(`m${index}`, { receivedAt: 1_000 + index, isRead: index >= 12 }));
+    const { adapter } = inboxAdapter(account.id, many);
+    const filled = async () => (await messageRepo.list(account.id)).filter((item) => item.attachments);
+    await syncAccount(account.id, adapter);
+    await syncAccount(account.id, adapter);
+    expect(await filled()).toHaveLength(0);
+    await fillContent(account.id, adapter);
+    expect((await filled()).map((item) => item.isRead)).toEqual(Array(10).fill(false));
+    await fillContent(account.id, adapter);
+    await fillContent(account.id, adapter);
+    expect(await filled()).toHaveLength(25);
   });
 
   it('mirrors the inbox and downloads each message only once', async () => {

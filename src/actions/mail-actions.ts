@@ -1,6 +1,8 @@
+import { getAdapter } from '@/gmail/adapters';
 import type { GmailAdapter } from '@/gmail/gmail-adapter';
 import { updateBadge } from '@/shared/badge';
-import type { GmailMessage, MailAction } from '@/shared/types';
+import { askWorker, inExtension, type SendResult } from '@/shared/messages';
+import type { Account, GmailMessage, MailAction } from '@/shared/types';
 import { accountRepo, messageRepo } from '@/storage/repositories';
 
 /** Thao tác có thể hoàn tác và thao tác ngược của nó. */
@@ -64,6 +66,15 @@ export async function applyMailAction(adapter: GmailAdapter, messages: GmailMess
     });
   }
   await updateBadge();
+}
+
+/** Làm qua service worker để đóng popup ngay sau khi bấm không làm mất thao tác. Báo lỗi bằng exception. */
+export async function requestMailAction(account: Account, messages: GmailMessage[], action: MailAction): Promise<void> {
+  if (account.provider !== 'google' || !inExtension()) return applyMailAction(getAdapter(account), messages, action);
+  // Bỏ nội dung thư, vì chọn nhiều thư dài có thể vượt giới hạn dung lượng một message.
+  const headers = messages.map((message) => ({ ...message, bodyText: '', bodyHtml: undefined, attachments: undefined }));
+  const result = await askWorker<SendResult | undefined>({ type: 'mail-action', accountId: account.id, messages: headers, action });
+  if (!result?.ok) throw new Error(result?.error ?? 'Chưa thực hiện được, hãy thử lại');
 }
 
 /** Lưu nội dung vừa tải vào thư đã có trong cache để lần sau mở là đọc được ngay. Không đụng tới trạng thái đọc, sao và nhãn. */

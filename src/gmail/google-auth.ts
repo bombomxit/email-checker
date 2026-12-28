@@ -4,6 +4,7 @@ import { withLock } from '@/shared/lock';
 
 const TOKEN_KEY = 'googleOAuthTokens';
 const OAUTH_LOCK = 'google-oauth';
+const RENEW_AHEAD_MS = 5 * 60_000;
 const GMAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.modify';
 const PROFILE_SCOPE = 'https://www.googleapis.com/auth/userinfo.profile';
 const BASE_SCOPES = [GMAIL_SCOPE, 'https://www.googleapis.com/auth/userinfo.email'];
@@ -94,7 +95,8 @@ export async function authorizeGoogle(email?: string): Promise<{ email: string; 
 
 /**
  * Access token của implicit flow sống khoảng 1 giờ và không có refresh token,
- * nên khi hết hạn phải xin token mới ngầm bằng prompt=none.
+ * nên khi hết hạn phải xin token mới ngầm bằng prompt=none. Mỗi tài khoản một khóa riêng,
+ * nếu dùng chung thì các hộp thư phải chờ nhau, và chờ cả cửa sổ đăng nhập đang mở.
  */
 export async function getAccessToken(accountId: string, email: string, rejectedToken?: string): Promise<string> {
   const readValid = async () => {
@@ -103,7 +105,7 @@ export async function getAccessToken(accountId: string, email: string, rejectedT
   };
   const cached = await readValid();
   if (cached) return cached;
-  return withLock(OAUTH_LOCK, async () => {
+  return withLock(`${OAUTH_LOCK}:${accountId}`, async () => {
     const renewedElsewhere = await readValid();
     if (renewedElsewhere) return renewedElsewhere;
     const previousToken = (await readTokens())[accountId];
@@ -112,6 +114,13 @@ export async function getAccessToken(accountId: string, email: string, rejectedT
     await saveToken(accountId, result.token);
     return result.token.accessToken;
   });
+}
+
+/** Xin sẵn token mới khi token cũ còn dùng được, để lúc người dùng bấm không phải chờ. */
+export async function renewExpiringToken(accountId: string, email: string): Promise<void> {
+  const token = (await readTokens())[accountId];
+  const left = (token?.expiresAt ?? 0) - Date.now();
+  if (token && left > 0 && left < RENEW_AHEAD_MS) await getAccessToken(accountId, email, token.accessToken);
 }
 
 export async function revokeGoogle(accountId: string): Promise<void> {

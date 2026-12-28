@@ -74,6 +74,18 @@ export function syncAccount(accountId: string, adapter: GmailAdapter): Promise<G
   });
 }
 
+/** Lần đầu chỉ có phần đầu thư, nên tải bù dần nội dung, thư chưa đọc trước. Chỉ gọi theo lịch nền, gọi dày hơn sẽ chạm quota. */
+export function fillContent(accountId: string, adapter: GmailAdapter): Promise<void> {
+  return withLock(accountLock(accountId), async () => {
+    const ids = (await messageRepo.list(accountId))
+      .filter((message) => !message.attachments)
+      .sort((a, b) => Number(a.isRead) - Number(b.isRead))
+      .slice(0, FULL_DOWNLOAD_LIMIT)
+      .map((message) => message.id);
+    if (ids.length > 0) await messageRepo.putMany(await adapter.getMessages(ids));
+  });
+}
+
 /** Lỗi của một tài khoản không chặn tài khoản khác. */
 export async function syncAccounts(accounts: Account[], resolve: (account: Account) => GmailAdapter = getAdapter): Promise<SyncResult[]> {
   const results = await mapLimit(accounts, ACCOUNT_CONCURRENCY, async (account): Promise<SyncResult> => {

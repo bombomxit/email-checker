@@ -1,19 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { withAction } from '@/actions/mail-actions';
 import { getAdapter } from '@/gmail/adapters';
 import { errorMessage } from '@/shared/error-message';
-import { mapLimit } from '@/shared/map-limit';
 import type { Account, GmailMessage, MailAction } from '@/shared/types';
 import { initialCursor, mergeCached, nextToLoad, selectMessages, VIEWS, type Cursor, type ViewId } from './feed';
+import type { PendingAction } from './use-mailbox';
 
 const PAGE_SIZE = 25;
-const ACCOUNT_CONCURRENCY = 3;
 
 type Paging = { key: string; cursors: Record<string, Cursor>; hits: Set<string>; loading: boolean };
-type Input = { accounts: Account[]; cached: GmailMessage[]; accountId: string; view: ViewId; query: string; opened: Set<string> };
+type Input = { accounts: Account[]; cached: GmailMessage[]; pending: PendingAction[]; accountId: string; view: ViewId; query: string; opened: Set<string> };
 
 /** Ghép thư trong cache với thư cũ và kết quả tìm kiếm lấy trực tiếp từ Gmail khi cần. */
-export function useFeed({ accounts, cached, accountId, view, query, opened }: Input) {
+export function useFeed({ accounts, cached, pending, accountId, view, query, opened }: Input) {
   const known = useRef(new Map<string, GmailMessage>()).current;
   const [, refresh] = useState(0);
   const key = [accountId, view, query].join('|');
@@ -33,7 +32,9 @@ export function useFeed({ accounts, cached, accountId, view, query, opened }: In
   const scope = accounts.filter((account) => (accountId === 'all' || account.id === accountId) && account.status !== 'needs_reauth');
   const cursors = Object.fromEntries(scope.map((account) => [account.id, current.cursors[account.id] ?? initialCursor(account, view, query, cached)]));
   const shown = accounts.filter((account) => accountId === 'all' || account.id === accountId);
-  const messages = selectMessages({ accounts: shown, cached, known: known.values(), view, query, hits: current.hits, opened, cursors });
+  const withPending = (message: GmailMessage) => pending.reduce((result, item) => item.ids.has(message.id) ? withAction(result, item.action) : result, message);
+  const visible = useMemo(() => pending.length > 0 ? cached.map(withPending) : cached, [cached, pending]);
+  const messages = selectMessages({ accounts: shown, cached: visible, known: pending.length > 0 ? [...known.values()].map(withPending) : known.values(), view, query, hits: current.hits, opened, cursors });
 
   const update = (change: (paging: Paging) => Partial<Paging>) => {
     if (latestKey.current !== key) return;
@@ -68,7 +69,8 @@ export function useFeed({ accounts, cached, accountId, view, query, opened }: In
     if (loadingKey.current === key || !canLoadMore) return;
     loadingKey.current = key;
     update(() => ({ loading: true }));
-    await mapLimit(nextToLoad(scope, cursors), ACCOUNT_CONCURRENCY, loadPage);
+    // Quota của Gmail tính riêng từng tài khoản nên không cần chia lượt.
+    await Promise.all(nextToLoad(scope, cursors).map(loadPage));
     if (loadingKey.current === key) loadingKey.current = undefined;
     update(() => ({ loading: false }));
   };
@@ -83,7 +85,7 @@ export function useFeed({ accounts, cached, accountId, view, query, opened }: In
     loadMore,
     failures: Object.values(cursors).flatMap((cursor) => cursor.failed ?? []),
     retry: () => update((paging) => ({ cursors: Object.fromEntries(Object.entries(paging.cursors).map(([id, cursor]) => [id, { ...cursor, failed: undefined }])) })),
-    find: (id: string) => known.get(id),
+    find: (id: string) => { const message = known.get(id); return message && withPending(message); },
     apply: (ids: string[], action: MailAction) => {
       for (const id of ids) {
         const message = known.get(id);

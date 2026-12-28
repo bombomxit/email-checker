@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { accountService } from '@/accounts/account-service';
-import { applyMailAction, markAccountRead, undoAccountRead, UNDO_ACTIONS } from '@/actions/mail-actions';
+import { markAccountRead, requestMailAction, undoAccountRead, UNDO_ACTIONS } from '@/actions/mail-actions';
 import { getAdapter } from '@/gmail/adapters';
 import { errorMessage } from '@/shared/error-message';
 import type { Account, GmailMessage, MailAction } from '@/shared/types';
@@ -13,6 +13,9 @@ const DEMO_ACCOUNTS = [['ca.nhan@example.com', 'Cá nhân'], ['cong.ty@example.c
 
 export type Notice = { text: string; error?: boolean; undo?: () => void };
 
+/** Thao tác đã bấm, hiện ngay trên màn hình trong lúc chờ Gmail. done nghĩa là Gmail đã xong, chỉ còn chờ cache đổi theo. */
+export type PendingAction = { ids: Set<string>; action: MailAction; done: boolean };
+
 export const needsAttention = (account: Account) => account.status === 'needs_reauth' || account.status === 'error';
 
 /** onApplied nhận ID các thư vừa đổi thành công, để cập nhật cả những thư nằm ngoài cache. */
@@ -21,6 +24,7 @@ export function useMailbox(onApplied: (ids: string[], action: MailAction) => voi
   const liveMessages = useLiveQuery(() => messageRepo.list(), []);
   const [syncing, setSyncing] = useState(false);
   const [notice, setNotice] = useState<Notice>();
+  const [pending, setPending] = useState<PendingAction[]>([]);
   const accounts = liveAccounts ?? [];
   const messages = liveMessages ?? [];
   const loaded = liveAccounts !== undefined && liveMessages !== undefined;
@@ -45,21 +49,28 @@ export function useMailbox(onApplied: (ids: string[], action: MailAction) => voi
     void sync(stale);
   }, [loaded]);
 
+  useEffect(() => setPending((current) => current.some((item) => item.done) ? current.filter((item) => !item.done) : current), [liveMessages]);
+
   /** Trả về true khi mọi thư đều xử lý xong. Lỗi của một tài khoản không chặn tài khoản khác. */
   const act = async (targets: GmailMessage[], action: MailAction): Promise<boolean> => {
     const done: GmailMessage[] = [];
     const failures: string[] = [];
-    for (const account of accounts) {
+    const entry: PendingAction = { ids: new Set(targets.map((message) => message.id)), action, done: false };
+    // Hoàn tác thì phải chờ thư quay lại cache mới hiện được.
+    if (action !== 'unarchive' && action !== 'untrash') setPending((current) => [...current, entry]);
+    await Promise.all(accounts.map(async (account) => {
       const own = targets.filter((message) => message.accountId === account.id);
-      if (own.length === 0) continue;
+      if (own.length === 0) return;
       try {
-        await applyMailAction(getAdapter(account), own, action);
+        await requestMailAction(account, own, action);
         done.push(...own);
       } catch (error) {
         failures.push(`${account.displayName}: ${errorMessage(error)}`);
       }
-    }
-    onApplied(done.map((message) => message.id), action);
+    }));
+    const doneIds = done.map((message) => message.id);
+    onApplied(doneIds, action);
+    setPending((current) => current.map((item) => item === entry ? { ...entry, ids: new Set(doneIds), done: true } : item));
     const undoAction = UNDO_ACTIONS[action];
     if (failures.length > 0) setNotice({ error: true, text: failures.join('. ') });
     else if (undoAction && done.length > 0) {
@@ -108,5 +119,5 @@ export function useMailbox(onApplied: (ids: string[], action: MailAction) => voi
     await sync(added);
   };
 
-  return { accounts, messages, loaded, syncing, notice, setNotice, sync, act, markAllRead, addDemo };
+  return { accounts, messages, pending, loaded, syncing, notice, setNotice, sync, act, markAllRead, addDemo };
 }

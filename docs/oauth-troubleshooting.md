@@ -71,12 +71,18 @@ Google không cho gia hạn token ngầm, thường vì tài khoản đó đã �
 
 Với hộp thư đã kết nối trước khi có quyền ảnh, mở **Cài đặt → Sửa → Cấp quyền ảnh Google**, chọn đúng tài khoản và đồng ý quyền hồ sơ. Lặp lại cho từng hộp thư. Sau khi kết nối, extension sync và thử tải lại ảnh. Google hoặc quản trị viên Workspace vẫn có thể không cung cấp ảnh; khi đó tem hiển thị chữ cái.
 
+### Bấm vào phải chờ vài giây
+
+Bản 0.3.2 trở về trước bị khi token hết hạn, khoảng mỗi giờ một lần hoặc sau khi mở lại máy: các hộp xếp hàng xin token và thao tác nào cũng phải chờ. Từ 0.3.3 đã sửa, cách làm nằm ở mục Token và Luồng thao tác thư trong [Kiến trúc](architecture.md).
+
+Các tab **Có sao**, **Đã gửi**, **Mọi thư**, **Thùng rác**, thư cũ và tìm kiếm vẫn phải tải thẳng từ Gmail nên chờ 1 đến vài giây là bình thường.
+
 ### Không thấy UI hoặc icon mới
 
 Kiểm tra version trên card, bấm Reload, đóng popup cũ rồi mở popup mới. Icon trên toolbar vẫn là bản cũ thì xóa extension rồi Load unpacked lại từ `dist/`. Cách này xóa tài khoản và thư nháp đã lưu trong extension, phải đăng nhập lại.
 
 ## Đã kiểm tra tới đâu
 
-Tính đến 26/12/2026, bản 0.3.2 đã chạy trong Chromium với server Google giả lập: kết nối, gia hạn ngầm, đăng nhập lại, sync nền, đọc, tìm kiếm, trả lời, gửi, tải file đính kèm, thao tác thư và xóa dữ liệu.
+Tính đến 28/12/2026, bản 0.3.3 đã chạy trong Chromium với server Google giả lập: kết nối, gia hạn ngầm, đăng nhập lại, sync nền, đọc, tìm kiếm, trả lời, gửi, tải file đính kèm, thao tác thư và xóa dữ liệu.
 
-Ngày 26/12/2026 đã xác nhận đăng nhập và đồng bộ ban đầu với bốn tài khoản thật, gồm Gmail cá nhân và Google Workspace. Chưa kiểm tra gửi thư, tải file đính kèm và ảnh đại diện trên Gmail thật.
+Ngày 26/12/2026 đã xác nhận đăng nhập và đồng bộ ban đầu với bốn tài khoản thật, gồm Gmail cá nhân và Google Workspace. Chưa kiểm tra gửi thư, tải file đính kèm, ảnh đại diện và tốc độ phản hồi của bản 0.3.3 trên Gmail thật.

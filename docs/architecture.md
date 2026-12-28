@@ -27,6 +27,11 @@ Hai bảng `labels` và `threads` còn trong schema nhưng không có code nào 
 
 Extension dùng implicit flow nên access token sống khoảng 1 giờ và không có refresh token. Khi token sắp hết hạn hoặc bị Gmail trả 401, `getAccessToken()` xin token mới ngầm bằng `prompt=none` và `login_hint`. Cách này cần phiên Google của tài khoản đó còn đăng nhập trong browser. Nếu không còn, tài khoản chuyển sang `needs_reauth`, UI hiện **Đăng nhập lại** và sync nền bỏ qua tài khoản đó.
 
+Xin token ngầm mất vài giây, nên có hai cách để người dùng không phải chờ:
+
+- Sau mỗi lượt sync nền, `renewExpiringToken()` xin sẵn token mới cho tài khoản còn dưới 5 phút. Trong lúc đó token cũ vẫn được dùng.
+- Mỗi tài khoản có khóa xin token riêng (`google-oauth:<accountId>`). Không dùng chung một khóa, vì các hộp sẽ phải chờ nhau và chờ cả cửa sổ đăng nhập đang mở.
+
 ## Luồng đồng bộ
 
 `syncAccount()` không tải cả hộp thư. Mỗi lần chạy:
@@ -34,6 +39,8 @@ Extension dùng implicit flow nên access token sống khoảng 1 giờ và khô
 1. Lấy ID của 40 thư mới nhất, ID thư chưa đọc, ID thư có sao, và tổng số thư từng mục.
 2. Cập nhật trạng thái đã đọc và gắn sao, xóa khỏi cache những thư không còn trong danh sách.
 3. Chỉ tải thư chưa có trong cache. Từ 10 thư trở xuống thì tải cả nội dung để mở là đọc được ngay, nhiều hơn thì chỉ tải phần đầu thư.
+
+Thư mới có phần đầu được `fillContent()` tải bù nội dung sau mỗi lượt sync nền, 10 thư một lượt, thư chưa đọc trước. Hàm này chỉ chạy theo lịch nền. Gọi ở mọi lượt sync thì bấm **Cập nhật** vài lần là gần hết quota.
 
 Giới hạn nằm ở `INBOX_WINDOW` và `UNREAD_WINDOW` trong `src/shared/constants.ts`. Lý do là quota: Gmail cho mỗi user 6.000 đơn vị mỗi phút, tải đủ nội dung một thư tốn 60, chỉ phần đầu tốn 20. Bản đầu tiên tải toàn bộ hộp thư, 50 request song song, và gặp lỗi 403.
 
@@ -65,7 +72,14 @@ Nội dung thư đã mở được ghi lại vào cache. `mergeCached()` giữ n
 
 ## Luồng thao tác thư
 
-`applyMailAction()` gọi Gmail trước, chỉ sửa cache khi Gmail báo thành công. Lưu trữ, xóa và đọc hết có nút **Hoàn tác** trong 6 giây. Xóa nghĩa là chuyển vào thùng rác, UI không có xóa vĩnh viễn.
+Bấm là màn hình đổi ngay, Gmail làm phía sau:
+
+1. `useMailbox().act()` thêm một `PendingAction`. `useFeed()` phủ thao tác đó lên danh sách, không ghi vào cache.
+2. `requestMailAction()` giao việc cho service worker, để đóng popup ngay sau khi bấm không làm mất thao tác.
+3. Worker chạy `applyMailAction()` trong khóa của tài khoản, dùng chung với sync. Nếu không, một lượt sync đang dở sẽ ghi trạng thái cũ đè lên. Hàm này gọi Gmail trước, chỉ sửa cache khi Gmail báo thành công.
+4. Gmail từ chối thì bỏ lớp phủ, thư hiện lại như cũ và UI báo lỗi.
+
+Hoàn tác và khôi phục từ thùng rác không hiện trước, vì phải chờ thư quay lại cache. Lưu trữ, xóa và đọc hết có nút **Hoàn tác** trong 6 giây. Xóa nghĩa là chuyển vào thùng rác, UI không có xóa vĩnh viễn.
 
 Thư được đánh dấu đã đọc sau khi mở 1 giây, để lướt bằng phím J/K không làm mất trạng thái chưa đọc. Trong tab **Chưa đọc**, thư vừa đọc vẫn giữ chỗ cho tới khi quay lại danh sách.
 

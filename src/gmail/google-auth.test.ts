@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { authorizeGoogle, getAccessToken, parseRedirect, saveToken } from './google-auth';
+import { authorizeGoogle, getAccessToken, parseRedirect, renewExpiringToken, saveToken } from './google-auth';
 
 const GMAIL = 'https://www.googleapis.com/auth/gmail.modify';
 const PROFILE = 'https://www.googleapis.com/auth/userinfo.profile';
@@ -40,6 +40,33 @@ describe('google auth', () => {
     expect(new URL(url).searchParams.get('login_hint')).toBe('me@gmail.com');
     await getAccessToken('a', 'me@gmail.com', 'fresh');
     expect(launchWebAuthFlow).toHaveBeenCalledTimes(2);
+  });
+
+  it('renews ahead of time without making anyone wait for the token that still works', async () => {
+    let finish: (url: string) => void = () => undefined;
+    launchWebAuthFlow.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    await saveToken('a', { accessToken: 'stored', expiresAt: Date.now() + 4 * 60_000 });
+    const renewing = renewExpiringToken('a', 'me@gmail.com');
+    await vi.waitFor(() => expect(launchWebAuthFlow).toHaveBeenCalledTimes(1));
+    expect(await getAccessToken('a', 'me@gmail.com')).toBe('stored');
+    finish(granted);
+    await renewing;
+    expect(await getAccessToken('a', 'me@gmail.com')).toBe('fresh');
+  });
+
+  it('leaves tokens alone when they are far from expiry or already expired', async () => {
+    await saveToken('a', { accessToken: 'stored', expiresAt: Date.now() + 30 * 60_000 });
+    await renewExpiringToken('a', 'me@gmail.com');
+    await saveToken('a', { accessToken: 'stored', expiresAt: Date.now() - 1 });
+    await renewExpiringToken('a', 'me@gmail.com');
+    expect(launchWebAuthFlow).not.toHaveBeenCalled();
+  });
+
+  it('renews each mailbox under its own lock', async () => {
+    const request = vi.fn((_name: string, _options: unknown, task: () => Promise<unknown>) => task());
+    vi.stubGlobal('navigator', { locks: { request } });
+    for (const id of ['a', 'b']) await getAccessToken(id, 'me@gmail.com');
+    expect(request.mock.calls.map(([name]) => name).filter((name) => name.startsWith('google-oauth'))).toEqual(['google-oauth:a', 'google-oauth:b']);
   });
 
   it('never stores a token that belongs to another mailbox', async () => {

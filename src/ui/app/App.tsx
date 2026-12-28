@@ -39,7 +39,7 @@ export function App() {
 
   const mailbox = useMailbox((ids, action) => feedRef.current?.apply(ids, action));
   const { accounts, loaded, syncing, notice, setNotice } = mailbox;
-  const feed = useFeed({ accounts, cached: mailbox.messages, accountId, view, query, opened });
+  const feed = useFeed({ accounts, cached: mailbox.messages, pending: mailbox.pending, accountId, view, query, opened });
   feedRef.current = feed;
   const connect = useConnect();
 
@@ -104,16 +104,14 @@ export function App() {
     const focusedId = focusedRowId();
     const order = feed.messages;
     const after = focusedId && ids.has(focusedId) ? order.slice(order.findIndex((message) => message.id === focusedId)).find((message) => !ids.has(message.id)) : undefined;
-    void mailbox.act(targets, action).then((ok) => {
-      if (!ok) return;
-      setCheckedIds((current) => current.filter((id) => !ids.has(id)));
-      if (!leaves) return;
-      if (isReading) {
-        const target = next ?? previous;
-        if (target) open(target);
-        else showList();
-      } else if (after) requestAnimationFrame(() => rowButton(after.id)?.focus());
-    });
+    // Bỏ chọn sau cùng, để thao tác lỗi thì thư vẫn đang được chọn.
+    void mailbox.act(targets, action).then((ok) => { if (ok) setCheckedIds((current) => current.filter((id) => !ids.has(id))); });
+    if (!leaves) return;
+    if (isReading) {
+      const target = next ?? previous;
+      if (target) open(target);
+      else showList();
+    } else if (after) requestAnimationFrame(() => rowButton(after.id)?.focus());
   });
 
   const toggleCheck = useLatest((id: string) => setCheckedIds((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
