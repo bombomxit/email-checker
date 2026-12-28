@@ -96,6 +96,18 @@ async function openNotification(notificationId: string): Promise<void> {
 
 const googleAccounts = async () => (await accountRepo.list()).filter((account) => account.provider === 'google');
 
+let scheduledSync: Promise<void> | undefined;
+
+/** Bỏ qua alarm mới khi lượt nền trước vẫn đang chạy. */
+export function runScheduledSync(): Promise<void> {
+  if (scheduledSync) return scheduledSync;
+  scheduledSync = googleAccounts()
+    .then((accounts) => syncAndNotify(accounts.filter((account) => account.status !== 'needs_reauth')))
+    .then(() => undefined)
+    .finally(() => { scheduledSync = undefined; });
+  return scheduledSync;
+}
+
 function handle(request: WorkerRequest): Promise<unknown> {
   if (request.type === 'connect') return connect(request.email);
   if (request.type === 'send-mail') return send(request.accountId, request.mail);
@@ -105,8 +117,8 @@ function handle(request: WorkerRequest): Promise<unknown> {
 if (globalThis.chrome?.alarms?.onAlarm) {
   chrome.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name !== SYNC_ALARM_NAME) return;
-    // Tài khoản cần đăng nhập lại phải chờ người dùng, thử ngầm mỗi phút chỉ tốn công.
-    void googleAccounts().then((accounts) => syncAndNotify(accounts.filter((account) => account.status !== 'needs_reauth')));
+    // Tài khoản cần đăng nhập lại phải chờ người dùng.
+    void runScheduledSync().catch(() => undefined);
   });
   chrome.runtime.onMessage.addListener((request: WorkerRequest, sender, sendResponse) => {
     if (sender.id !== chrome.runtime.id) return false;

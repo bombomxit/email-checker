@@ -72,6 +72,7 @@ export function SettingsView({ accounts, onBack, onAdd, onReconnect, onCleared, 
           </div>
           {editing === account.id && <div className="setting-edit">
             <AccountLook account={account} />
+            {account.provider === 'google' && <button className="button button-small" onClick={() => onReconnect(account)}>Cấp quyền ảnh Google</button>}
             <ConfirmButton label="Ngắt kết nối" className="button button-small button-quiet-danger" question="Xóa hộp này khỏi InboxPilot? Thư trong Gmail vẫn còn." confirmLabel="Ngắt kết nối" danger disabled={busy} onConfirm={() => void run(() => accountService.removeAccount(account))} />
           </div>}
         </div>)}

@@ -23,6 +23,7 @@ Chữ dùng Be Vietnam Pro, đóng gói sẵn trong extension. Chrome chèn `fon
 ## Avatar và email
 
 - `AccountStamp` dùng ảnh Google của chính tài khoản. Không có ảnh hoặc ảnh hỏng thì in chữ cái đầu của tên hộp thư.
+- Đầu thư hiển thị tem hộp thư nhận riêng và thời gian nhận dưới thông tin người gửi.
 - `SenderAvatar` là vòng tròn chữ cái đầu của người gửi, màu cố định theo địa chỉ. Gmail API không trả ảnh người gửi. Muốn có ảnh thật phải xin thêm quyền Danh bạ và bắt mọi tài khoản đăng nhập lại.
 - Rê chuột vào dòng thư thì avatar nhường chỗ cho ô chọn. Khi đang chọn thư, mọi dòng đều hiện ô chọn.
 - Email của hộp thư luôn hiện đủ ở cột trái, dài thì xuống dòng ngay trước `@`. Không cắt bằng dấu ba chấm.

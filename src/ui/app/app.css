@@ -201,7 +201,7 @@ svg { flex-shrink: 0; }
 .empty { display: grid; justify-items: center; gap: 6px; max-width: 340px; margin: 0 auto; padding: 96px 16px 24px; text-align: center; color: var(--ink-soft); }
 .empty h2 { color: var(--ink); font-size: 16px; font-weight: 600; }
 
-/* Đọc thư: đầu thư là mặt phong bì, người gửi bên trái, tem và dấu bưu điện bên phải */
+/* Đọc thư: người gửi và thời gian bên trái, hộp thư nhận bên phải. */
 /* Chừa sẵn chỗ cho thanh cuộn, nếu không khung email đo xong lại bị hẹp đi và tràn ngang. */
 .letter-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; outline: none; }
 .letter-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 16px 16px 14px 20px; border-bottom: 1px solid var(--line); }
@@ -213,10 +213,9 @@ svg { flex-shrink: 0; }
 .letter-from strong { font-weight: 600; }
 .letter-from span, .letter-to { color: var(--ink-soft); }
 .letter-to { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
-.letter-post { position: relative; flex-shrink: 0; width: 124px; height: 58px; }
-.letter-post .stamp { position: absolute; top: 0; right: 0; }
-.letter-post .postmark { position: absolute; top: 1px; left: 0; z-index: 1; }
-.letter-post .postmark path, .envelope-post .postmark path { stroke: color-mix(in srgb, var(--ink) 70%, transparent); }
+.letter-meta { margin-top: 6px; color: var(--ink-soft); font-size: 12px; }
+.letter-account { flex-shrink: 0; }
+.envelope-post .postmark path { stroke: color-mix(in srgb, var(--ink) 70%, transparent); }
 .conversation { border-bottom: 1px solid var(--line); }
 .email-frame ~ .conversation, .email-plain ~ .conversation { border-top: 1px solid var(--line); }
 .conversation button { display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 8px 16px 8px 20px; text-align: left; white-space: nowrap; }

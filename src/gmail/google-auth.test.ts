@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { authorizeGoogle, getAccessToken, parseRedirect, saveToken } from './google-auth';
 
 const GMAIL = 'https://www.googleapis.com/auth/gmail.modify';
+const PROFILE = 'https://www.googleapis.com/auth/userinfo.profile';
 const redirect = (params: Record<string, string>) => `https://ext.chromiumapp.org/#${new URLSearchParams(params)}`;
 const granted = redirect({ access_token: 'fresh', expires_in: '3600', scope: `${GMAIL} openid` });
 const launchWebAuthFlow = vi.fn();
@@ -49,5 +50,21 @@ describe('google auth', () => {
   it('asks for sign-in again when Google needs interaction', async () => {
     launchWebAuthFlow.mockRejectedValue(new Error('User interaction required.'));
     await expect(getAccessToken('a', 'me@gmail.com')).rejects.toMatchObject({ code: 'needs_reauth' });
+  });
+
+  it('requests profile permission interactively while legacy tokens renew without it', async () => {
+    await authorizeGoogle();
+    expect(new URL(launchWebAuthFlow.mock.calls[0][0].url).searchParams.get('scope')?.split(' ')).toContain(PROFILE);
+    await saveToken('a', { accessToken: 'old', expiresAt: 0 });
+    await getAccessToken('a', 'me@gmail.com');
+    expect(new URL(launchWebAuthFlow.mock.calls[1][0].url).searchParams.get('scope')?.split(' ')).not.toContain(PROFILE);
+  });
+
+  it('retains profile permission when renewing a previously authorized token', async () => {
+    launchWebAuthFlow.mockResolvedValue(redirect({ access_token: 'fresh', scope: `${GMAIL} ${PROFILE}`, expires_in: '3600' }));
+    await saveToken('a', { accessToken: 'old', expiresAt: 0, profileGranted: true });
+    await getAccessToken('a', 'me@gmail.com');
+    expect(new URL(launchWebAuthFlow.mock.calls[0][0].url).searchParams.get('scope')?.split(' ')).toContain(PROFILE);
+    expect(parseRedirect(redirect({ access_token: 'x', scope: `${GMAIL} profile` })).profileGranted).toBe(true);
   });
 });

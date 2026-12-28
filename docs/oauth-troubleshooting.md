@@ -3,7 +3,7 @@
 ## Cấu hình hiện tại
 
 - OAuth client loại Web được cấu hình qua `VITE_GOOGLE_CLIENT_ID` trong `.env`.
-- Scope là `gmail.modify` và `userinfo.email`.
+- Scope Gmail là `gmail.modify` và `userinfo.email`. Khi kết nối hoặc đăng nhập lại, extension xin thêm `openid` và `userinfo.profile` để lấy ảnh đại diện.
 - Extension ID được giữ ổn định bằng `manifest.key`.
 - Không ghi giá trị thật của client ID vào docs hoặc commit.
 
@@ -66,6 +66,10 @@ Hoàn tất hoặc đóng cửa sổ Google đang mở rồi bấm lại.
 ### "Hết phiên đăng nhập" ở một tài khoản
 
 Google không cho gia hạn token ngầm, thường vì tài khoản đó đã đăng xuất khỏi browser. Bấm **Đăng nhập lại** ngay dưới tài khoản.
+
+### Avatar hiển thị chữ cái
+
+Với hộp thư đã kết nối trước khi có quyền ảnh, mở **Cài đặt → Sửa → Cấp quyền ảnh Google**, chọn đúng tài khoản và đồng ý quyền hồ sơ. Lặp lại cho từng hộp thư. Sau khi kết nối, extension sync và thử tải lại ảnh. Google hoặc quản trị viên Workspace vẫn có thể không cung cấp ảnh; khi đó tem hiển thị chữ cái.
 
 ### Không thấy UI hoặc icon mới
 

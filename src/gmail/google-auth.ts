@@ -5,9 +5,10 @@ import { withLock } from '@/shared/lock';
 const TOKEN_KEY = 'googleOAuthTokens';
 const OAUTH_LOCK = 'google-oauth';
 const GMAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.modify';
-const SCOPES = [GMAIL_SCOPE, 'https://www.googleapis.com/auth/userinfo.email'].join(' ');
+const PROFILE_SCOPE = 'https://www.googleapis.com/auth/userinfo.profile';
+const BASE_SCOPES = [GMAIL_SCOPE, 'https://www.googleapis.com/auth/userinfo.email'];
 
-export type StoredToken = { accessToken: string; expiresAt: number };
+export type StoredToken = { accessToken: string; expiresAt: number; profileGranted?: boolean };
 type TokenMap = Record<string, StoredToken>;
 
 const sameEmail = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
@@ -28,7 +29,7 @@ async function updateTokens(change: (tokens: TokenMap) => void): Promise<void> {
 
 export const saveToken = (accountId: string, token: StoredToken) => updateTokens((tokens) => { tokens[accountId] = token; });
 
-function buildAuthUrl(redirectUri: string, prompt: string | undefined, loginHint: string | undefined): string {
+function buildAuthUrl(redirectUri: string, prompt: string | undefined, loginHint: string | undefined, requestProfile: boolean): string {
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
   if (!clientId) throw new GmailAdapterError('VITE_GOOGLE_CLIENT_ID is not configured', 'oauth_not_configured');
   const url = new URL('https://accounts.google.com/o/oauth2/v2/auth');
@@ -36,7 +37,7 @@ function buildAuthUrl(redirectUri: string, prompt: string | undefined, loginHint
     client_id: clientId,
     redirect_uri: redirectUri,
     response_type: 'token',
-    scope: SCOPES,
+    scope: [...BASE_SCOPES, ...(requestProfile ? ['openid', PROFILE_SCOPE] : [])].join(' '),
     ...(prompt ? { prompt } : {}),
     ...(loginHint ? { login_hint: loginHint } : {}),
   }).toString();
@@ -53,13 +54,15 @@ export function parseRedirect(redirectUrl: string): StoredToken {
   if (error || !accessToken) throw new GmailAdapterError(`Google OAuth lỗi: ${error ?? 'không có access token'}`, 'oauth_invalid_response');
   const scope = params.get('scope');
   if (scope && !scope.split(' ').includes(GMAIL_SCOPE)) throw new GmailAdapterError('Gmail scope was not granted', 'scope_denied');
-  return { accessToken, expiresAt: Date.now() + Number(params.get('expires_in') ?? 3600) * 1000 };
+  const grantedScopes = scope?.split(' ') ?? [];
+  const profileGranted = grantedScopes.includes(PROFILE_SCOPE) || grantedScopes.includes('profile');
+  return { accessToken, expiresAt: Date.now() + Number(params.get('expires_in') ?? 3600) * 1000, profileGranted };
 }
 
-async function launch(options: { interactive: boolean; prompt?: string; loginHint?: string }): Promise<{ email: string; token: StoredToken }> {
+async function launch(options: { interactive: boolean; prompt?: string; loginHint?: string; requestProfile: boolean }): Promise<{ email: string; token: StoredToken }> {
   const identity = globalThis.chrome?.identity;
   if (!identity?.launchWebAuthFlow) throw new GmailAdapterError('Chrome identity API is unavailable', 'identity_unavailable');
-  const url = buildAuthUrl(identity.getRedirectURL(), options.prompt, options.loginHint);
+  const url = buildAuthUrl(identity.getRedirectURL(), options.prompt, options.loginHint, options.requestProfile);
   let redirect: string | undefined;
   try {
     redirect = await identity.launchWebAuthFlow(options.interactive
@@ -80,7 +83,7 @@ async function launch(options: { interactive: boolean; prompt?: string; loginHin
 /** Mở cửa sổ Google. Truyền email khi kết nối lại một tài khoản đã có. */
 export async function authorizeGoogle(email?: string): Promise<{ email: string; token: StoredToken }> {
   try {
-    const result = await withLock(OAUTH_LOCK, () => launch({ interactive: true, prompt: email ? undefined : 'select_account', loginHint: email }), 12_000);
+    const result = await withLock(OAUTH_LOCK, () => launch({ interactive: true, prompt: email ? undefined : 'select_account', loginHint: email, requestProfile: true }), 12_000);
     if (email && !sameEmail(result.email, email)) throw new GmailAdapterError(`Đã chọn ${result.email}, cần chọn ${email}`, 'account_mismatch');
     return result;
   } catch (error) {
@@ -103,7 +106,8 @@ export async function getAccessToken(accountId: string, email: string, rejectedT
   return withLock(OAUTH_LOCK, async () => {
     const renewedElsewhere = await readValid();
     if (renewedElsewhere) return renewedElsewhere;
-    const result = await launch({ interactive: false, prompt: 'none', loginHint: email });
+    const previousToken = (await readTokens())[accountId];
+    const result = await launch({ interactive: false, prompt: 'none', loginHint: email, requestProfile: previousToken?.profileGranted === true });
     if (!sameEmail(result.email, email)) throw new GmailAdapterError('Google returned another account', 'needs_reauth');
     await saveToken(accountId, result.token);
     return result.token.accessToken;

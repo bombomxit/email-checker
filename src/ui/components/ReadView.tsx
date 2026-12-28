@@ -11,7 +11,7 @@ import type { Account, Attachment, GmailMessage, MailAction } from '@/shared/typ
 import { CopyEmail } from './CopyEmail';
 import { SafeEmailBody } from './SafeEmailBody';
 import { SenderAvatar } from './SenderAvatar';
-import { AccountStamp, Postmark } from './Stamp';
+import { AccountStamp } from './Stamp';
 
 /** Lướt nhanh qua thì chưa tính là đã đọc. */
 const READ_AFTER_MS = 1_000;
@@ -103,9 +103,9 @@ export function ReadView({ id, account, message, previous, next, onLoaded, onOpe
               <p className="letter-to">Tới {message.to.map(senderName).join(', ') || account.email}{message.cc && message.cc.length > 0 && `, đồng gửi ${message.cc.map(senderName).join(', ')}`}</p>
             </div>
           </div>
-          <p className="sr-only">{fullTime(message.receivedAt)}, hộp thư {account.displayName}</p>
+          <p className="letter-meta">{fullTime(message.receivedAt)} · {account.displayName}</p>
         </div>
-        <div className="letter-post" title={`${fullTime(message.receivedAt)}\n${account.email}`}><Postmark at={message.receivedAt} /><AccountStamp account={account} size={46} /></div>
+        <div className="letter-account" title={account.email}><AccountStamp account={account} size={40} /></div>
       </header>}
 
       {before.length > 0 && <Earlier messages={before} label={`${before.length} thư trước trong cuộc trò chuyện`} onOpen={onOpen} />}

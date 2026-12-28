@@ -32,7 +32,7 @@ Bản build dùng `chrome.identity.launchWebAuthFlow()` với OAuth client loạ
 
 Bấm **Thêm hộp thư** trong popup rồi chọn tài khoản Google. Popup đóng lại khi cửa sổ Google hiện ra và tự mở lại khi đăng nhập xong. Google báo "Đã chặn quyền truy cập" thì xem [OAuth và xử lý lỗi](docs/oauth-troubleshooting.md). Nút **Xem thử với thư mẫu** tạo tài khoản demo, không gọi Google.
 
-Service worker kiểm tra thư mỗi 1 phút cho mọi tài khoản, kể cả khi không mở popup. Gmail Pub/Sub realtime cần backend notification gateway và chưa được bật.
+Service worker đặt lịch kiểm tra thư mỗi 30 giây cho mọi tài khoản, kể cả khi không mở popup. Trình duyệt có thể trì hoãn alarm, nhất là khi máy ngủ; thời gian phát hiện còn phụ thuộc Gmail và thời gian sync. Nếu lượt trước chưa xong thì bỏ qua alarm tiếp theo. Gmail Pub/Sub realtime cần backend notification gateway và chưa được bật.
 
 ## Kiểm tra
 

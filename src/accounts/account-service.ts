@@ -41,7 +41,7 @@ export const accountService = {
     const existing = (await accountRepo.list()).find((account) => account.provider === 'google' && account.email.toLowerCase() === authorized.email.toLowerCase());
     const account = existing ?? await createAccount(authorized.email, 'google');
     await saveToken(account.id, authorized.token);
-    await accountRepo.update(account.id, { status: 'connected', lastError: undefined });
+    await accountRepo.update(account.id, { status: 'connected', lastError: undefined, avatarUrl: undefined });
     return { account, isNew: !existing };
   },
 

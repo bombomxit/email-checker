@@ -41,13 +41,13 @@ Spec ban đầu dự định dùng `historyId`. Bản hiện tại dùng snapsho
 
 Hai tài khoản chạy cùng lúc. Lỗi của một tài khoản không chặn tài khoản khác. Mỗi tài khoản có một lock (`navigator.locks`) dùng chung giữa popup và service worker.
 
-`chrome.alarms` gọi sync mỗi 1 phút. Thông báo chỉ hiện từ lần sync thứ hai trở đi, để lần kết nối đầu không báo dồn thư cũ.
+`chrome.alarms` đặt lịch sync mỗi 30 giây. Lượt chạy nền tiếp theo được bỏ qua nếu lượt trước chưa hoàn tất; trình duyệt có thể trì hoãn alarm. Thông báo chỉ hiện từ lần sync thứ hai trở đi, để lần kết nối đầu không báo dồn thư cũ.
 
 ## Ảnh đại diện
 
 `refreshAvatar()` chạy cuối mỗi lần sync, hỏi Google mỗi ngày một lần và lưu link vào `Account.avatarUrl`. Lỗi thì bỏ qua, không làm hỏng lần sync.
 
-Link lấy từ endpoint `oauth2/v3/userinfo` bằng quyền `userinfo.email` sẵn có. Không thêm scope `profile`, vì đổi scope sẽ làm gia hạn ngầm thất bại và mọi tài khoản phải đăng nhập lại. Endpoint này cho phép CORS nên không cần thêm `host_permissions`.
+Link lấy từ endpoint `oauth2/v3/userinfo`. Luồng kết nối và đăng nhập lại xin thêm quyền `userinfo.profile`; Google vẫn có thể không trả ảnh. Tài khoản đã kết nối trước thay đổi tiếp tục gia hạn bằng quyền cũ cho đến khi được kết nối lại. Sau khi kết nối lại, extension bỏ cache avatar cũ và lấy lại ảnh ở lần sync ngay sau đó.
 
 ## Số đếm trên tab
 

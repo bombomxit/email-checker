@@ -112,7 +112,7 @@ export class GoogleGmailAdapter implements GmailAdapter {
     return [...changed];
   }
 
-  /** Quyền userinfo.email đang có đã đủ để lấy ảnh. Xin thêm quyền profile sẽ bắt mọi tài khoản đăng nhập lại. */
+  /** Google có thể không trả ảnh, kể cả khi đã cấp quyền profile. */
   async getAvatarUrl(): Promise<string | undefined> {
     const token = await getAccessToken(this.accountId, this.email);
     const response = await fetch(USERINFO_API, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(USERINFO_TIMEOUT_MS) });
