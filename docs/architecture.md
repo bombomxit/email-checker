@@ -1,0 +1,80 @@
+# Kiến trúc InboxPilot Local
+
+## Runtime
+
+Extension có một trang là `popup.html` và một MV3 service worker là `background.js`. Mọi màn (danh sách, đọc, soạn, thêm hộp thư, cài đặt) nằm trong popup.
+
+Popup đóng ngay khi mất focus, nên việc nào kéo dài hoặc làm mất focus phải chạy ở service worker: đăng nhập Google, sync và gửi thư. UI gửi yêu cầu qua `askWorker()` (`src/shared/messages.ts`).
+
+| Dữ liệu | Nơi lưu | Lý do |
+| --- | --- | --- |
+| Tài khoản, thư đã tải, sync state | IndexedDB (Dexie) | UI đọc qua `liveQuery` nên worker ghi là popup tự cập nhật |
+| Token, cài đặt thông báo, thư nháp | `chrome.storage.local` | Còn nguyên khi tắt trình duyệt |
+| Màn đang mở, tiến trình đăng nhập | `chrome.storage.session` | Mở lại popup trong 5 phút thì về đúng chỗ đang dở |
+
+Hai bảng `labels` và `threads` còn trong schema nhưng không có code nào ghi vào.
+
+## Luồng thêm tài khoản Google
+
+1. Popup gửi message `connect`. Service worker chạy `runConnect()` và ghi từng bước vào `chrome.storage.session`.
+2. `accountService.connectGoogle(email?)` mở cửa sổ Google bằng `chrome.identity.launchWebAuthFlow()`. Lúc này popup đóng.
+3. `parseRedirect()` đọc token và kiểm tra quyền Gmail có thật sự được cấp không.
+4. Email lấy từ Gmail profile. Trùng email đã có thì dùng lại tài khoản cũ.
+5. Token được lưu theo `accountId`, tài khoản được sync lần đầu.
+6. Worker gọi `chrome.action.openPopup()` để mở lại popup ở màn kết quả. Chrome chỉ cho mở trên cửa sổ đang focus nên worker thử tối đa 4 lần. Vẫn không được thì hiện thông báo.
+
+## Token
+
+Extension dùng implicit flow nên access token sống khoảng 1 giờ và không có refresh token. Khi token sắp hết hạn hoặc bị Gmail trả 401, `getAccessToken()` xin token mới ngầm bằng `prompt=none` và `login_hint`. Cách này cần phiên Google của tài khoản đó còn đăng nhập trong browser. Nếu không còn, tài khoản chuyển sang `needs_reauth`, UI hiện **Đăng nhập lại** và sync nền bỏ qua tài khoản đó.
+
+## Luồng đồng bộ
+
+`syncAccount()` không tải cả hộp thư. Mỗi lần chạy:
+
+1. Lấy ID của 40 thư mới nhất, ID thư chưa đọc, ID thư có sao, và tổng số thư từng mục.
+2. Cập nhật trạng thái đã đọc và gắn sao, xóa khỏi cache những thư không còn trong danh sách.
+3. Chỉ tải thư chưa có trong cache. Từ 10 thư trở xuống thì tải cả nội dung để mở là đọc được ngay, nhiều hơn thì chỉ tải phần đầu thư.
+
+Giới hạn nằm ở `INBOX_WINDOW` và `UNREAD_WINDOW` trong `src/shared/constants.ts`. Lý do là quota: Gmail cho mỗi user 6.000 đơn vị mỗi phút, tải đủ nội dung một thư tốn 60, chỉ phần đầu tốn 20. Bản đầu tiên tải toàn bộ hộp thư, 50 request song song, và gặp lỗi 403.
+
+Spec ban đầu dự định dùng `historyId`. Bản hiện tại dùng snapshot vì đơn giản hơn và không phải xử lý `historyId` hết hạn.
+
+Hai tài khoản chạy cùng lúc. Lỗi của một tài khoản không chặn tài khoản khác. Mỗi tài khoản có một lock (`navigator.locks`) dùng chung giữa popup và service worker.
+
+`chrome.alarms` gọi sync mỗi 1 phút. Thông báo chỉ hiện từ lần sync thứ hai trở đi, để lần kết nối đầu không báo dồn thư cũ.
+
+## Ảnh đại diện
+
+`refreshAvatar()` chạy cuối mỗi lần sync, hỏi Google mỗi ngày một lần và lưu link vào `Account.avatarUrl`. Lỗi thì bỏ qua, không làm hỏng lần sync.
+
+Link lấy từ endpoint `oauth2/v3/userinfo` bằng quyền `userinfo.email` sẵn có. Không thêm scope `profile`, vì đổi scope sẽ làm gia hạn ngầm thất bại và mọi tài khoản phải đăng nhập lại. Endpoint này cho phép CORS nên không cần thêm `host_permissions`.
+
+## Số đếm trên tab
+
+Số lấy từ Gmail (`labels.get` và `profile`), không đếm từ cache, vì cache chỉ giữ phần thư mới nhất. Chúng được lưu ở `Account.unreadCount` và `Account.counts`. Khi người dùng thao tác, `applyMailAction()` cộng trừ phần vừa đổi, lần sync sau ghi lại theo Gmail.
+
+Số của tab **Mọi thư** là `messagesTotal` của Gmail profile. Chưa xác nhận số này có tính thư rác và thùng rác hay không, nên có thể lớn hơn số thư hiện trong danh sách.
+
+## Đọc thư cũ và tìm kiếm
+
+Danh sách ghép thư trong cache với thư tải thẳng từ Gmail khi cuộn xuống. Mỗi tài khoản có một mốc thời gian riêng (`Cursor` trong `src/ui/feed.ts`). Khi xem nhiều hộp cùng lúc, chỉ hiện thư mới hơn mốc của mọi hộp, để thư tải sau không chen vào giữa phần đã xem.
+
+Tìm kiếm gửi thẳng câu tìm cho Gmail nên dùng được cú pháp như `from:` và `has:attachment`.
+
+Nội dung thư đã mở được ghi lại vào cache. `mergeCached()` giữ nội dung đó khi một lần sync chỉ có phần đầu thư.
+
+## Luồng thao tác thư
+
+`applyMailAction()` gọi Gmail trước, chỉ sửa cache khi Gmail báo thành công. Lưu trữ, xóa và đọc hết có nút **Hoàn tác** trong 6 giây. Xóa nghĩa là chuyển vào thùng rác, UI không có xóa vĩnh viễn.
+
+Thư được đánh dấu đã đọc sau khi mở 1 giây, để lướt bằng phím J/K không làm mất trạng thái chưa đọc. Trong tab **Chưa đọc**, thư vừa đọc vẫn giữ chỗ cho tới khi quay lại danh sách.
+
+## Gửi thư
+
+Thư nháp tự lưu khi gõ, mỗi cuộc trò chuyện một nháp và thư mới một nháp. Worker gửi xong mới xóa nháp. Gửi lỗi thì nháp còn nguyên. Chưa hỗ trợ chuyển tiếp và gửi kèm file.
+
+## Bảo mật dữ liệu
+
+- Email, token và tiêu đề không gửi tới server nào ngoài Google.
+- HTML của email được lọc rồi hiển thị trong iframe sandbox không cho chạy script. Ảnh từ xa vẫn được tải, nên người gửi có thể biết thư đã được mở.
+- Ngắt kết nối một tài khoản sẽ xóa dữ liệu cục bộ và thu hồi quyền đã cấp cho Google Cloud project này. Các browser khác đang dùng cùng project với tài khoản đó cũng phải đăng nhập lại.

@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "InboxPilot Local",
+  "version": "0.3.2",
+  "description": "Local-first multi-account Gmail workspace",
+  "permissions": [
+    "storage",
+    "alarms",
+    "notifications",
+    "identity"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "InboxPilot Local",
+    "default_popup": "popup.html"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAykTzVPt1AzGTeO3dUkZFdIDuDQqLKJz3ha/YLcbK3epRo+Z7gw9vqdfaeeIi7F32RPE6Gb64kgOmn5ci9t4h/XFwQvySc5LQNUrD6uKxwkNIknNXkyw+cqMC6m1Jx3V5RjGhQxAxkaqB1aFZgR5vkRKytWONpXgNGpDMijsfHJ0jJS8p9QHWNTL0nyG88PwpiPgh0zSilYduo/x8En+lv0EjZO97UdL4AlOHf9g0coHm9IIYEUxaGyHBJJzrq6ATU4kQSiC9ad8zYINeII87aKlGnHLiJ7fQ6V+VugFKqhBvy5hTONtr9Gtwn/NE0pTRAtJg5b/I/WOwXAiR/kd2OwIDAQAB",
+  "host_permissions": [
+    "https://gmail.googleapis.com/*",
+    "https://oauth2.googleapis.com/*"
+  ]
+}

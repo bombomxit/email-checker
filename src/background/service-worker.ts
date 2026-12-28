@@ -1,0 +1,118 @@
+import { runConnect } from '@/accounts/connect-flow';
+import { sendMail } from '@/actions/send-mail';
+import { isQuietHours, loadNotificationSettings } from '@/notifications/notification-settings';
+import { SYNC_ALARM_NAME, SYNC_INTERVAL_MINUTES } from '@/shared/constants';
+import { senderName } from '@/shared/format';
+import type { SendResult, SyncSummary, WorkerRequest } from '@/shared/messages';
+import { clearDraft, draftKeyOf, loadDraft, saveDraft, saveLastView } from '@/shared/popup-state';
+import type { Account, GmailMessage } from '@/shared/types';
+import { accountRepo } from '@/storage/repositories';
+import { syncAccounts } from '@/sync/sync-service';
+
+const MAX_SINGLE_NOTIFICATIONS = 3;
+const NOTIFICATION_PREFIX = 'gmail|';
+const OPEN_POPUP_ATTEMPTS = 4;
+
+/** Chỉ tạo alarm khi thiếu, vì tạo lại mỗi lần worker thức dậy sẽ reset đồng hồ. */
+export async function ensureSyncAlarm(): Promise<void> {
+  const alarm = await chrome.alarms.get(SYNC_ALARM_NAME);
+  if (alarm?.periodInMinutes !== SYNC_INTERVAL_MINUTES) await chrome.alarms.create(SYNC_ALARM_NAME, { periodInMinutes: SYNC_INTERVAL_MINUTES });
+}
+
+export async function syncAndNotify(accounts: Account[]): Promise<SyncSummary[]> {
+  const results = await syncAccounts(accounts);
+  for (const result of results) {
+    const account = accounts.find((item) => item.id === result.accountId);
+    if (account && result.newMessages.length > 0) await notifyNewMail(account, result.newMessages);
+  }
+  return results.map(({ accountId, ok, error }) => ({ accountId, ok, error }));
+}
+
+const notify = (id: string, options: { title: string; message: string; contextMessage?: string; silent?: boolean }) =>
+  chrome.notifications.create(`${NOTIFICATION_PREFIX}${id}`, { type: 'basic', iconUrl: chrome.runtime.getURL('icons/icon128.png'), ...options });
+
+export async function notifyNewMail(account: Account, messages: GmailMessage[]): Promise<void> {
+  const settings = await loadNotificationSettings();
+  if (!settings.enabled || isQuietHours(settings)) return;
+  if (settings.enabledAccountIds.length > 0 && !settings.enabledAccountIds.includes(account.id)) return;
+  const common = { contextMessage: account.email, silent: !settings.soundEnabled };
+  if (settings.groupingEnabled && messages.length > MAX_SINGLE_NOTIFICATIONS) {
+    await notify(`${account.id}|`, { ...common, title: `${messages.length} thư mới`, message: messages.slice(0, 3).map((message) => message.subject).join('\n') });
+    return;
+  }
+  for (const message of messages) await notify(`${account.id}|${message.id}`, { ...common, title: senderName(message.from), message: message.subject });
+}
+
+const popupIsOpen = async () => (await chrome.runtime.getContexts({ contextTypes: ['POPUP' as chrome.runtime.ContextType] })).length > 0;
+
+const lastWindowId = () => chrome.windows.getLastFocused({ windowTypes: ['normal'] }).then((window) => window.id, () => undefined);
+
+/** Chrome chỉ mở được popup trên cửa sổ đang focus, mà cửa sổ Google vừa đóng thì focus về chậm một nhịp. */
+async function openPopup(windowId?: number): Promise<boolean> {
+  for (let attempt = 0; attempt < OPEN_POPUP_ATTEMPTS; attempt++) {
+    if (await popupIsOpen()) return true;
+    try {
+      if (windowId !== undefined) await chrome.windows.update(windowId, { focused: true });
+      await chrome.action.openPopup(windowId === undefined ? undefined : { windowId });
+      return true;
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+  }
+  return false;
+}
+
+async function connect(email?: string): Promise<void> {
+  const windowId = await lastWindowId();
+  const result = await runConnect(email, (account) => syncAndNotify([account]));
+  if (await openPopup(windowId)) return;
+  await notify('', result.phase === 'done'
+    ? { title: 'Đã thêm hộp thư', message: 'Bấm icon InboxPilot để xem thư.' }
+    : { title: 'Chưa thêm được hộp thư', message: 'Bấm icon InboxPilot để xem cách xử lý.' });
+}
+
+async function send(accountId: string, mail: Extract<WorkerRequest, { type: 'send-mail' }>['mail']): Promise<SendResult> {
+  const account = await accountRepo.get(accountId);
+  const result = account ? await sendMail(account, mail) : { ok: false, error: 'Tài khoản gửi không còn trong InboxPilot' };
+  const draftKey = draftKeyOf(mail);
+  if (result.ok) {
+    await clearDraft(draftKey);
+    return result;
+  }
+  const draft = await loadDraft(draftKey);
+  if (draft) await saveDraft({ ...draft, sendingAt: undefined });
+  if (!await popupIsOpen()) await notify('', { title: 'Chưa gửi được thư', message: `${result.error ?? ''}. Thư nháp vẫn còn trong InboxPilot.` });
+  return result;
+}
+
+async function openNotification(notificationId: string): Promise<void> {
+  if (!notificationId.startsWith(NOTIFICATION_PREFIX)) return;
+  const [, accountId, messageId] = notificationId.split('|');
+  await chrome.notifications.clear(notificationId);
+  if (accountId) await saveLastView(accountId, messageId ? { name: 'read', id: messageId, accountId } : { name: 'list' });
+  // Popup không mở được thì mở cùng giao diện đó trong tab.
+  if (!await openPopup(await lastWindowId())) await chrome.tabs.create({ url: chrome.runtime.getURL('popup.html') });
+}
+
+const googleAccounts = async () => (await accountRepo.list()).filter((account) => account.provider === 'google');
+
+function handle(request: WorkerRequest): Promise<unknown> {
+  if (request.type === 'connect') return connect(request.email);
+  if (request.type === 'send-mail') return send(request.accountId, request.mail);
+  return googleAccounts().then((accounts) => syncAndNotify(accounts.filter((account) => request.accountIds.includes(account.id))));
+}
+
+if (globalThis.chrome?.alarms?.onAlarm) {
+  chrome.alarms.onAlarm.addListener((alarm) => {
+    if (alarm.name !== SYNC_ALARM_NAME) return;
+    // Tài khoản cần đăng nhập lại phải chờ người dùng, thử ngầm mỗi phút chỉ tốn công.
+    void googleAccounts().then((accounts) => syncAndNotify(accounts.filter((account) => account.status !== 'needs_reauth')));
+  });
+  chrome.runtime.onMessage.addListener((request: WorkerRequest, sender, sendResponse) => {
+    if (sender.id !== chrome.runtime.id) return false;
+    handle(request).then(sendResponse, () => sendResponse(undefined));
+    return true;
+  });
+  chrome.notifications.onClicked.addListener((id) => void openNotification(id));
+  void ensureSyncAlarm();
+}

@@ -1,0 +1,112 @@
+import { useEffect, useState } from 'react';
+import { accountService } from '@/accounts/account-service';
+import { applyMailAction, markAccountRead, undoAccountRead, UNDO_ACTIONS } from '@/actions/mail-actions';
+import { getAdapter } from '@/gmail/adapters';
+import { errorMessage } from '@/shared/error-message';
+import type { Account, GmailMessage, MailAction } from '@/shared/types';
+import { accountRepo, messageRepo } from '@/storage/repositories';
+import { requestSync } from '@/sync/request-sync';
+import { useLiveQuery } from './use-live-query';
+
+const STALE_AFTER_MS = 60_000;
+const DEMO_ACCOUNTS = [['ca.nhan@example.com', 'Cá nhân'], ['cong.ty@example.com', 'Công ty'], ['du.an@example.com', 'Dự án']];
+
+export type Notice = { text: string; error?: boolean; undo?: () => void };
+
+export const needsAttention = (account: Account) => account.status === 'needs_reauth' || account.status === 'error';
+
+/** onApplied nhận ID các thư vừa đổi thành công, để cập nhật cả những thư nằm ngoài cache. */
+export function useMailbox(onApplied: (ids: string[], action: MailAction) => void) {
+  const liveAccounts = useLiveQuery(() => accountRepo.list(), []);
+  const liveMessages = useLiveQuery(() => messageRepo.list(), []);
+  const [syncing, setSyncing] = useState(false);
+  const [notice, setNotice] = useState<Notice>();
+  const accounts = liveAccounts ?? [];
+  const messages = liveMessages ?? [];
+  const loaded = liveAccounts !== undefined && liveMessages !== undefined;
+
+  const sync = async (targets: Account[] = accounts) => {
+    if (targets.length === 0) return;
+    setSyncing(true);
+    try {
+      const failed = (await requestSync(targets)).filter((result) => !result.ok);
+      // Lỗi từng tài khoản đã hiện ngay ở tài khoản đó, chỉ báo thêm khi người dùng bấm cập nhật một tài khoản.
+      if (failed.length > 0 && targets.length === 1) setNotice({ error: true, text: failed[0].error ?? 'Chưa cập nhật được thư' });
+    } catch (error) {
+      setNotice({ error: true, text: errorMessage(error) });
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!loaded) return;
+    const stale = accounts.filter((account) => account.provider === 'google' && account.status !== 'needs_reauth' && Date.now() - (account.lastSyncedAt ?? 0) > STALE_AFTER_MS);
+    void sync(stale);
+  }, [loaded]);
+
+  /** Trả về true khi mọi thư đều xử lý xong. Lỗi của một tài khoản không chặn tài khoản khác. */
+  const act = async (targets: GmailMessage[], action: MailAction): Promise<boolean> => {
+    const done: GmailMessage[] = [];
+    const failures: string[] = [];
+    for (const account of accounts) {
+      const own = targets.filter((message) => message.accountId === account.id);
+      if (own.length === 0) continue;
+      try {
+        await applyMailAction(getAdapter(account), own, action);
+        done.push(...own);
+      } catch (error) {
+        failures.push(`${account.displayName}: ${errorMessage(error)}`);
+      }
+    }
+    onApplied(done.map((message) => message.id), action);
+    const undoAction = UNDO_ACTIONS[action];
+    if (failures.length > 0) setNotice({ error: true, text: failures.join('. ') });
+    else if (undoAction && done.length > 0) {
+      setNotice({
+        text: action === 'archive' ? `Đã lưu trữ ${done.length} thư` : `Đã chuyển ${done.length} thư vào thùng rác`,
+        undo: () => { setNotice(undefined); void act(done, undoAction); },
+      });
+    }
+    return failures.length === 0;
+  };
+
+  const markAllRead = async (targets: Account[]) => {
+    const changed: { account: Account; ids: string[] }[] = [];
+    try {
+      for (const account of targets.filter((item) => item.unreadCount > 0)) {
+        const ids = await markAccountRead(getAdapter(account), account.id);
+        changed.push({ account, ids });
+        onApplied(ids, 'markRead');
+      }
+    } catch (error) {
+      setNotice({ error: true, text: errorMessage(error) });
+      return;
+    }
+    const total = changed.reduce((sum, item) => sum + item.ids.length, 0);
+    const undo = async () => {
+      setNotice(undefined);
+      try {
+        for (const { account, ids } of changed) {
+          await undoAccountRead(getAdapter(account), account.id, ids);
+          onApplied(ids, 'markUnread');
+        }
+      } catch (error) {
+        setNotice({ error: true, text: errorMessage(error) });
+      }
+    };
+    setNotice({ text: `Đã đánh dấu ${total.toLocaleString('vi-VN')} thư là đã đọc`, undo: () => void undo() });
+  };
+
+  const addDemo = async () => {
+    const added: Account[] = [];
+    for (const [email, displayName] of DEMO_ACCOUNTS) {
+      const account = await accountService.addMockAccount(email);
+      await accountService.updateAccount(account.id, { displayName, color: account.color });
+      added.push(account);
+    }
+    await sync(added);
+  };
+
+  return { accounts, messages, loaded, syncing, notice, setNotice, sync, act, markAllRead, addDemo };
+}
