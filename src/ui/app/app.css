@@ -44,7 +44,11 @@ svg { flex-shrink: 0; }
 
 /* 800 × 600 là kích thước lớn nhất Chrome cho phép với popup. */
 .app { position: relative; display: grid; grid-template-columns: 212px minmax(0, 1fr); width: 800px; height: 600px; overflow: hidden; background: var(--paper); }
-.app-first { grid-template-columns: minmax(0, 1fr); }
+.app-first, .app-loading { grid-template-columns: minmax(0, 1fr); }
+/* Chỉ hiện chữ khi phải chờ lâu, để lúc mở nhanh không bị nháy. */
+.app-loading { place-items: center; }
+.app-loading p { display: flex; align-items: center; gap: 8px; color: var(--ink-soft); animation: appear 0.15s 0.3s backwards; }
+@keyframes appear { from { opacity: 0; } }
 @media (min-width: 820px) {
   body { display: grid; place-items: center; min-height: 100vh; background: var(--rail); }
   .app { box-shadow: var(--shadow); }

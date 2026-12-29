@@ -1,7 +1,8 @@
-import { authorizeGoogle, revokeGoogle, saveToken } from '@/gmail/google-auth';
+import { authorizeGoogle, hasProfileAccess, revokeGoogle, saveToken } from '@/gmail/google-auth';
 import { ACCOUNT_COLORS } from '@/shared/constants';
 import { updateBadge } from '@/shared/badge';
 import { withLock } from '@/shared/lock';
+import { clearSnapshot } from '@/shared/snapshot';
 import type { Account } from '@/shared/types';
 import { accountRepo } from '@/storage/repositories';
 import { accountLock } from '@/sync/sync-service';
@@ -45,11 +46,18 @@ export const accountService = {
     return { account, isNew: !existing };
   },
 
+  /** ID các hộp thư chưa được Google cho xem ảnh đại diện. */
+  async listMissingPhotoAccess(): Promise<string[]> {
+    const google = (await accountRepo.list()).filter((account) => account.provider === 'google');
+    const granted = await Promise.all(google.map((account) => hasProfileAccess(account.id)));
+    return google.filter((_, index) => !granted[index]).map((account) => account.id);
+  },
+
   updateAccount: (id: string, changes: Pick<Account, 'displayName' | 'color'>) => accountRepo.update(id, changes),
 
   async removeAccount(account: Account): Promise<void> {
     if (account.provider === 'google') await revokeGoogle(account.id).catch(() => undefined);
     await withLock(accountLock(account.id), () => accountRepo.delete(account.id));
-    await updateBadge();
+    await Promise.all([updateBadge(), clearSnapshot().catch(() => undefined)]);
   },
 };

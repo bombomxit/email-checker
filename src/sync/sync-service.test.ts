@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { accountService } from '@/accounts/account-service';
 import type { GmailAdapter } from '@/gmail/gmail-adapter';
 import { GmailAdapterError } from '@/gmail/gmail-errors';
@@ -9,6 +9,7 @@ import { resetDb } from '@/test/reset-db';
 import { fillContent, syncAccount, syncAccounts } from './sync-service';
 
 beforeEach(resetDb);
+afterEach(() => { vi.useRealTimers(); });
 
 const mail = (id: string, changes: Partial<GmailMessage> = {}): GmailMessage => ({ id, accountId: '', threadId: id, from: 'x@y.z', to: [], subject: id, snippet: '', bodyText: '', receivedAt: Date.now(), isRead: false, isStarred: false, labelIds: ['INBOX'], ...changes });
 
@@ -89,18 +90,24 @@ describe('sync', () => {
     expect((await accountRepo.get(good.id))?.status).toBe('connected');
   });
 
-  it('asks for the avatar once a day and never lets it break a sync', async () => {
+  it('asks for the avatar once an hour and never lets it break a sync', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-28T09:05:00Z') });
     const account = await accountService.addMockAccount('a@gmail.com');
     const { adapter } = inboxAdapter(account.id, []);
     const getAvatarUrl = vi.fn(async (): Promise<string | undefined> => 'https://lh3.example/a');
     adapter.getAvatarUrl = getAvatarUrl;
     await syncAccount(account.id, adapter);
+    vi.setSystemTime(new Date('2026-12-28T09:59:00Z'));
     await syncAccount(account.id, adapter);
     expect(getAvatarUrl).toHaveBeenCalledTimes(1);
-    await accountRepo.update(account.id, { lastSyncedAt: Date.now() - 25 * 3_600_000 });
+    vi.setSystemTime(new Date('2026-12-28T10:00:00Z'));
     getAvatarUrl.mockRejectedValueOnce(new Error('offline'));
     await syncAccount(account.id, adapter);
     expect(getAvatarUrl).toHaveBeenCalledTimes(2);
     expect(await accountRepo.get(account.id)).toMatchObject({ status: 'connected', avatarUrl: 'https://lh3.example/a' });
+    vi.setSystemTime(new Date('2026-12-28T11:00:00Z'));
+    getAvatarUrl.mockResolvedValueOnce('https://lh3.example/new');
+    await syncAccount(account.id, adapter);
+    expect((await accountRepo.get(account.id))?.avatarUrl).toBe('https://lh3.example/new');
   });
 });

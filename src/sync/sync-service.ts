@@ -16,10 +16,12 @@ const NEW_MAIL_MARGIN_MS = 10 * 60_000;
 /** Thư mới lẻ tẻ thì tải sẵn nội dung để mở là đọc được ngay. Lần đầu có tới 80 thư, tải hết sẽ dùng gần cạn quota mỗi phút. */
 const FULL_DOWNLOAD_LIMIT = 10;
 
-/** Ảnh đại diện chỉ để nhận ra hộp thư nên lỗi thì bỏ qua. Mỗi ngày hỏi lại Google một lần, chuỗi rỗng nghĩa là đã hỏi mà không có. */
+const hourOf = (time: number) => Math.floor(time / 3_600_000);
+
+/** Ảnh đại diện chỉ để nhận ra hộp thư nên lỗi thì bỏ qua. Mỗi giờ hỏi lại Google một lần, chuỗi rỗng nghĩa là đã hỏi mà không có. */
 async function refreshAvatar(account: Account, adapter: GmailAdapter): Promise<void> {
-  const askedToday = account.lastSyncedAt !== undefined && new Date(account.lastSyncedAt).toDateString() === new Date().toDateString();
-  if (account.avatarUrl !== undefined && askedToday) return;
+  const askedThisHour = account.lastSyncedAt !== undefined && hourOf(account.lastSyncedAt) === hourOf(Date.now());
+  if (account.avatarUrl !== undefined && askedThisHour) return;
   const avatarUrl = await adapter.getAvatarUrl().catch(() => account.avatarUrl);
   await accountRepo.update(account.id, { avatarUrl: avatarUrl ?? '' });
 }

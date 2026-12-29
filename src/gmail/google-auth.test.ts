@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { authorizeGoogle, getAccessToken, parseRedirect, renewExpiringToken, saveToken } from './google-auth';
+import { authorizeGoogle, getAccessToken, hasProfileAccess, parseRedirect, renewExpiringToken, saveToken } from './google-auth';
 
 const GMAIL = 'https://www.googleapis.com/auth/gmail.modify';
 const PROFILE = 'https://www.googleapis.com/auth/userinfo.profile';
@@ -83,6 +83,7 @@ describe('google auth', () => {
     await authorizeGoogle();
     expect(new URL(launchWebAuthFlow.mock.calls[0][0].url).searchParams.get('scope')?.split(' ')).toContain(PROFILE);
     await saveToken('a', { accessToken: 'old', expiresAt: 0 });
+    expect(await hasProfileAccess('a')).toBe(false);
     await getAccessToken('a', 'me@gmail.com');
     expect(new URL(launchWebAuthFlow.mock.calls[1][0].url).searchParams.get('scope')?.split(' ')).not.toContain(PROFILE);
   });
@@ -92,6 +93,7 @@ describe('google auth', () => {
     await saveToken('a', { accessToken: 'old', expiresAt: 0, profileGranted: true });
     await getAccessToken('a', 'me@gmail.com');
     expect(new URL(launchWebAuthFlow.mock.calls[0][0].url).searchParams.get('scope')?.split(' ')).toContain(PROFILE);
+    expect(await hasProfileAccess('a')).toBe(true);
     expect(parseRedirect(redirect({ access_token: 'x', scope: `${GMAIL} profile` })).profileGranted).toBe(true);
   });
 });

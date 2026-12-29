@@ -29,6 +29,7 @@ Chữ dùng Be Vietnam Pro, đóng gói sẵn trong extension. Chrome chèn `fon
 - `SenderAvatar` là vòng tròn chữ cái đầu của người gửi, màu cố định theo địa chỉ. Gmail API không trả ảnh người gửi. Muốn có ảnh thật phải xin thêm quyền Danh bạ và bắt mọi tài khoản đăng nhập lại.
 - Rê chuột vào dòng thư thì avatar nhường chỗ cho ô chọn. Khi đang chọn thư, mọi dòng đều hiện ô chọn.
 - Email của hộp thư luôn hiện đủ ở cột trái, dài thì xuống dòng ngay trước `@`. Không cắt bằng dấu ba chấm.
+- Nút **Cấp quyền ảnh** trong Cài đặt chỉ hiện ở hộp thư thiếu quyền đó. Quyền nào đủ rồi thì không hiện nút.
 - `CopyEmail` báo "Đã copy" ngay tại nút, không dùng toast, để khỏi che mất nút Hoàn tác.
 
 ## Khung popup
@@ -50,7 +51,7 @@ Nút cập nhật hiện số giây tới lượt kiểm tra nền kế tiếp, 
 
 Bấm sao, đã đọc, lưu trữ hoặc xóa thì màn hình đổi ngay, không chờ Gmail. Gmail từ chối thì thư trở lại như cũ kèm thông báo lỗi.
 
-Mỗi màn phải có đủ loading, empty, error và disabled, viết bằng chữ và chỉ rõ bước tiếp theo. Lỗi của một hộp thư hiện ngay dưới hộp đó.
+Khung đầu tiên của popup không được chờ mạng hoặc chờ sync. Mỗi màn phải có đủ loading, empty, error và disabled, viết bằng chữ và chỉ rõ bước tiếp theo. Lỗi của một hộp thư hiện ngay dưới hộp đó.
 
 ## Icon extension
 

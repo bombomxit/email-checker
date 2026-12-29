@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { authorizeGoogle, saveToken } from '@/gmail/google-auth';
+import { authorizeGoogle, hasProfileAccess, saveToken } from '@/gmail/google-auth';
 import { resetDb } from '@/test/reset-db';
 import { accountRepo } from '@/storage/repositories';
 import { accountService, suggestName } from './account-service';
 
-vi.mock('@/gmail/google-auth', () => ({ authorizeGoogle: vi.fn(), saveToken: vi.fn(), revokeGoogle: vi.fn(async () => undefined), getAccessToken: vi.fn() }));
+vi.mock('@/gmail/google-auth', () => ({ authorizeGoogle: vi.fn(), saveToken: vi.fn(), revokeGoogle: vi.fn(async () => undefined), getAccessToken: vi.fn(), hasProfileAccess: vi.fn() }));
 
 beforeEach(resetDb);
 
@@ -28,6 +28,16 @@ describe('account service', () => {
     expect(await accountService.listAccounts()).toHaveLength(1);
     expect((await accountRepo.get(first.account.id))?.avatarUrl).toBeUndefined();
     expect(saveToken).toHaveBeenLastCalledWith(first.account.id, token);
+  });
+
+  it('lists only Google mailboxes that lack photo access', async () => {
+    const token = { accessToken: 't', expiresAt: 1 };
+    await accountService.addMockAccount('demo@gmail.com');
+    vi.mocked(authorizeGoogle).mockResolvedValueOnce({ email: 'old@gmail.com', token }).mockResolvedValueOnce({ email: 'full@gmail.com', token });
+    const old = await accountService.connectGoogle();
+    await accountService.connectGoogle();
+    vi.mocked(hasProfileAccess).mockImplementation(async (id) => id !== old.account.id);
+    expect(await accountService.listMissingPhotoAccess()).toEqual([old.account.id]);
   });
 
   it('suggests a readable name and an unused stamp colour', async () => {

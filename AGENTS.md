@@ -45,7 +45,7 @@ Extension chỉ có một trang là `popup.html`, 800×600. Dashboard và trang 
 - `src/storage/` — Dexie/IndexedDB database và repositories.
 - `src/sync/` — snapshot INBOX, sync state, concurrency và backoff.
 - `src/background/service-worker.ts` — alarm, sync nền, đăng nhập, gửi thư, badge và notification.
-- `src/shared/` — hằng số, type, lock, trạng thái popup (`popup-state.ts`), message tới worker (`messages.ts`), thông báo lỗi tiếng Việt.
+- `src/shared/` — hằng số, type, lock, trạng thái popup (`popup-state.ts`), bản chụp để popup mở ngay (`snapshot.ts`), message tới worker (`messages.ts`), thông báo lỗi tiếng Việt.
 - `public/manifest.json` — MV3 permissions, stable extension key và icons.
 
 ## Tài liệu chi tiết

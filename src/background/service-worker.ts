@@ -10,6 +10,7 @@ import { senderName } from '@/shared/format';
 import { withLock } from '@/shared/lock';
 import type { SendResult, SyncSummary, WorkerRequest } from '@/shared/messages';
 import { clearDraft, draftKeyOf, loadDraft, saveDraft, saveLastView } from '@/shared/popup-state';
+import { saveSnapshot } from '@/shared/snapshot';
 import type { Account, GmailMessage } from '@/shared/types';
 import { accountRepo } from '@/storage/repositories';
 import { accountLock, fillContent, syncAccounts } from '@/sync/sync-service';
@@ -28,6 +29,7 @@ export async function ensureSyncAlarm(): Promise<void> {
 
 export async function syncAndNotify(accounts: Account[]): Promise<SyncSummary[]> {
   const results = await syncAccounts(accounts);
+  await saveSnapshot();
   for (const result of results) {
     const account = accounts.find((item) => item.id === result.accountId);
     if (account && result.newMessages.length > 0) await notifyNewMail(account, result.newMessages);
@@ -98,6 +100,7 @@ async function runMailAction({ accountId, messages, action }: Extract<WorkerRequ
   if (!account) return { ok: false, error: 'Hộp thư không còn trong InboxPilot' };
   try {
     await withLock(accountLock(accountId), () => applyMailAction(getAdapter(account), messages, action));
+    await saveSnapshot();
     return { ok: true };
   } catch (error) {
     return { ok: false, error: errorMessage(error) };

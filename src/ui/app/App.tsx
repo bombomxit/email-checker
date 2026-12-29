@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { RefreshCw } from 'lucide-react';
 import { cacheContent } from '@/actions/mail-actions';
 import { replyDraft } from '@/actions/reply';
 import { requestSend } from '@/actions/send-mail';
@@ -184,7 +185,7 @@ export function App() {
   }, []);
 
   const toast = <Toast notice={notice} onClose={() => setNotice(undefined)} />;
-  if (!loaded || !restored) return <div className="app app-loading" aria-busy="true" />;
+  if (!loaded || !restored) return <div className="app app-loading" aria-busy="true"><p role="status"><RefreshCw size={14} className="spin" />Đang mở hộp thư</p></div>;
   if (accounts.length === 0) {
     return <div className="app app-first"><AddAccountView connect={connect} accounts={accounts} onOpen={(account) => selectAccount(account.id)} onDemo={() => void mailbox.addDemo()} />{toast}</div>;
   }

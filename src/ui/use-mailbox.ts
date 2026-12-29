@@ -3,12 +3,15 @@ import { accountService } from '@/accounts/account-service';
 import { markAccountRead, requestMailAction, undoAccountRead, UNDO_ACTIONS } from '@/actions/mail-actions';
 import { getAdapter } from '@/gmail/adapters';
 import { errorMessage } from '@/shared/error-message';
+import { loadSnapshot, type Snapshot } from '@/shared/snapshot';
 import type { Account, GmailMessage, MailAction } from '@/shared/types';
 import { accountRepo, messageRepo } from '@/storage/repositories';
 import { requestSync } from '@/sync/request-sync';
 import { useLiveQuery } from './use-live-query';
 
 const STALE_AFTER_MS = 60_000;
+/** Bình thường IndexedDB trả lời trong vài chục ms. Quá mốc này là đang bị sync giữ, popup dùng bản chụp. */
+const SNAPSHOT_AFTER_MS = 150;
 const DEMO_ACCOUNTS = [['ca.nhan@example.com', 'Cá nhân'], ['cong.ty@example.com', 'Công ty'], ['du.an@example.com', 'Dự án']];
 
 export type Notice = { text: string; error?: boolean; undo?: () => void };
@@ -25,9 +28,17 @@ export function useMailbox(onApplied: (ids: string[], action: MailAction) => voi
   const [syncing, setSyncing] = useState(false);
   const [notice, setNotice] = useState<Notice>();
   const [pending, setPending] = useState<PendingAction[]>([]);
-  const accounts = liveAccounts ?? [];
-  const messages = liveMessages ?? [];
-  const loaded = liveAccounts !== undefined && liveMessages !== undefined;
+  const [snapshot, setSnapshot] = useState<Snapshot>();
+  const accounts = liveAccounts ?? snapshot?.accounts ?? [];
+  const messages = liveMessages ?? snapshot?.messages ?? [];
+  const live = liveAccounts !== undefined && liveMessages !== undefined;
+  const loaded = live || snapshot !== undefined;
+
+  useEffect(() => {
+    if (live) return;
+    const timer = setTimeout(() => void loadSnapshot().then(setSnapshot), SNAPSHOT_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [live]);
 
   const sync = async (targets: Account[] = accounts) => {
     if (targets.length === 0) return;

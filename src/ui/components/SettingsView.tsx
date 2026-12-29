@@ -21,8 +21,12 @@ export function SettingsView({ accounts, onBack, onAdd, onReconnect, onCleared, 
   const [settings, setSettings] = useState<NotificationSettings>(DEFAULT_NOTIFICATION_SETTINGS);
   const [editing, setEditing] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const [missingPhotoAccess, setMissingPhotoAccess] = useState<string[]>([]);
 
-  useEffect(() => { void loadNotificationSettings().then(setSettings); }, []);
+  useEffect(() => {
+    void loadNotificationSettings().then(setSettings);
+    void accountService.listMissingPhotoAccess().then(setMissingPhotoAccess);
+  }, []);
 
   const change = (patch: Partial<NotificationSettings>) => {
     const next = { ...settings, ...patch };
@@ -68,11 +72,11 @@ export function SettingsView({ accounts, onBack, onAdd, onReconnect, onCleared, 
             <AccountStamp account={account} size={30} />
             <span className="setting-text"><span>{account.displayName}</span><small>{account.provider === 'google' ? account.email : `${account.email}, thư mẫu`}</small></span>
             {account.status === 'needs_reauth' && <button className="button button-small" onClick={() => onReconnect(account)}>Đăng nhập lại</button>}
+            {account.status !== 'needs_reauth' && missingPhotoAccess.includes(account.id) && <button className="button button-small" title="Google chưa cho phép xem ảnh đại diện của hộp thư này" onClick={() => onReconnect(account)}>Cấp quyền ảnh</button>}
             <button className="text-button" aria-expanded={editing === account.id} onClick={() => setEditing(editing === account.id ? undefined : account.id)}>{editing === account.id ? 'Xong' : 'Sửa'}</button>
           </div>
           {editing === account.id && <div className="setting-edit">
             <AccountLook account={account} />
-            {account.provider === 'google' && <button className="button button-small" onClick={() => onReconnect(account)}>Cấp quyền ảnh Google</button>}
             <ConfirmButton label="Ngắt kết nối" className="button button-small button-quiet-danger" question="Xóa hộp này khỏi InboxPilot? Thư trong Gmail vẫn còn." confirmLabel="Ngắt kết nối" danger disabled={busy} onConfirm={() => void run(() => accountService.removeAccount(account))} />
           </div>}
         </div>)}

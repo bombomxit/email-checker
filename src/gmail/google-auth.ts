@@ -30,6 +30,9 @@ async function updateTokens(change: (tokens: TokenMap) => void): Promise<void> {
 
 export const saveToken = (accountId: string, token: StoredToken) => updateTokens((tokens) => { tokens[accountId] = token; });
 
+/** Chỉ quyền ảnh là có thể thiếu, ở hộp thư kết nối từ bản cũ. Thiếu quyền Gmail thì đã không kết nối được. */
+export const hasProfileAccess = async (accountId: string) => (await readTokens())[accountId]?.profileGranted === true;
+
 function buildAuthUrl(redirectUri: string, prompt: string | undefined, loginHint: string | undefined, requestProfile: boolean): string {
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
   if (!clientId) throw new GmailAdapterError('VITE_GOOGLE_CLIENT_ID is not configured', 'oauth_not_configured');

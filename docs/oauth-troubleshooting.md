@@ -67,9 +67,13 @@ Hoàn tất hoặc đóng cửa sổ Google đang mở rồi bấm lại.
 
 Google không cho gia hạn token ngầm, thường vì tài khoản đó đã đăng xuất khỏi browser. Bấm **Đăng nhập lại** ngay dưới tài khoản.
 
+### Đổi ảnh bên Google mà chưa thấy
+
+Extension hỏi lại ảnh mỗi giờ một lần, nên ảnh mới tự hiện trong vòng một giờ. Nếu quá một giờ vẫn là ảnh cũ thì Google chưa trả link ảnh mới.
+
 ### Avatar hiển thị chữ cái
 
-Với hộp thư đã kết nối trước khi có quyền ảnh, mở **Cài đặt → Sửa → Cấp quyền ảnh Google**, chọn đúng tài khoản và đồng ý quyền hồ sơ. Lặp lại cho từng hộp thư. Sau khi kết nối, extension sync và thử tải lại ảnh. Google hoặc quản trị viên Workspace vẫn có thể không cung cấp ảnh; khi đó tem hiển thị chữ cái.
+Hộp thư kết nối từ bản cũ có thể thiếu quyền ảnh. Khi đó **Cài đặt** hiện nút **Cấp quyền ảnh** ngay ở hộp đó. Bấm vào, chọn đúng tài khoản và đồng ý quyền hồ sơ. Không thấy nút nghĩa là đã đủ quyền. Sau khi kết nối, extension sync và thử tải lại ảnh. Google hoặc quản trị viên Workspace vẫn có thể không cung cấp ảnh; khi đó tem hiển thị chữ cái.
 
 ### Bấm vào phải chờ vài giây
 
@@ -77,12 +81,19 @@ Bản 0.3.2 trở về trước bị khi token hết hạn, khoảng mỗi giờ
 
 Các tab **Có sao**, **Đã gửi**, **Mọi thư**, **Thùng rác**, thư cũ và tìm kiếm vẫn phải tải thẳng từ Gmail nên chờ 1 đến vài giây là bình thường.
 
+### Bấm icon mà popup không lên hoặc trắng
+
+Từ 0.3.9, popup không còn chờ sync: danh sách hiện từ bản chụp trong bộ nhớ khi IndexedDB đang bận. Cách làm nằm ở mục Mở popup trong [Kiến trúc](architecture.md).
+
+- Cửa sổ hiện ra với dòng **Đang mở hộp thư**: trình duyệt vừa khởi động nên chưa có bản chụp, chờ lượt sync đầu tiên.
+- Không có cửa sổ nào hiện ra: code của extension chưa được chạy, trình duyệt đang chậm. Bấm thử icon của extension khác. Cũng chậm thì xem **Activity Monitor → Memory**: swap cao thì đóng bớt ứng dụng hoặc khởi động lại máy.
+
 ### Không thấy UI hoặc icon mới
 
 Kiểm tra version trên card, bấm Reload, đóng popup cũ rồi mở popup mới. Icon trên toolbar vẫn là bản cũ thì xóa extension rồi Load unpacked lại từ `dist/`. Cách này xóa tài khoản và thư nháp đã lưu trong extension, phải đăng nhập lại.
 
 ## Đã kiểm tra tới đâu
 
-Tính đến 28/12/2026, bản 0.3.6 đã chạy trong Chromium với server Google giả lập: kết nối, gia hạn ngầm, đăng nhập lại, sync nền, đọc, tìm kiếm, trả lời, gửi, tải file đính kèm, thao tác thư và xóa dữ liệu.
+Tính đến 29/12/2026, bản 0.3.9 đã chạy trong Chromium với server Google giả lập: kết nối, gia hạn ngầm, đăng nhập lại, sync nền, đọc, tìm kiếm, trả lời, gửi, tải file đính kèm, thao tác thư và xóa dữ liệu.
 
 Ngày 26/12/2026 đã xác nhận đăng nhập và đồng bộ ban đầu với bốn tài khoản thật, gồm Gmail cá nhân và Google Workspace. Ngày 28/12/2026 đã thấy ảnh đại diện hiện đúng trên bốn tài khoản đó. Chưa kiểm tra gửi thư, tải file đính kèm và tốc độ phản hồi trên Gmail thật.
