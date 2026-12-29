@@ -11,7 +11,7 @@ Popup đóng ngay khi mất focus, nên việc nào kéo dài hoặc làm mất 
 | Tài khoản, thư đã tải, sync state | IndexedDB (Dexie) | UI đọc qua `liveQuery` nên worker ghi là popup tự cập nhật |
 | Token, cài đặt thông báo, thư nháp | `chrome.storage.local` | Còn nguyên khi tắt trình duyệt |
 | Nền sáng hoặc tối đã chọn | `localStorage` | Đọc được ngay trước lần vẽ đầu tiên nên popup không chớp màu |
-| Bản chụp danh sách thư, không có nội dung thư | `chrome.storage.session` | Popup dùng khi IndexedDB đang bị sync giữ, xem mục Mở popup |
+| Bản chụp danh sách thư, không có nội dung thư | `chrome.storage.local` | Popup dùng khi IndexedDB đang bị sync giữ, xem mục Mở popup |
 | Màn đang mở, tiến trình đăng nhập | `chrome.storage.session` | Mở lại popup trong 5 phút thì về đúng chỗ đang dở |
 
 Hai bảng `labels` và `threads` còn trong schema nhưng không có code nào ghi vào.
@@ -20,11 +20,11 @@ Hai bảng `labels` và `threads` còn trong schema nhưng không có code nào 
 
 Popup phải lên ngay kể cả khi đang sync. IndexedDB không cho đọc một bảng trong lúc bảng đó đang được ghi, nên không được để khung đầu tiên phụ thuộc hẳn vào nó.
 
-1. Sau mỗi lượt sync và mỗi thao tác thư, worker gọi `saveSnapshot()` để lưu tài khoản và danh sách thư vào `chrome.storage.session`. Bản chụp bỏ nội dung thư.
+1. Sau mỗi lượt sync và mỗi thao tác thư, worker gọi `saveSnapshot()` để lưu tài khoản và danh sách thư vào `chrome.storage.local`. Bản chụp bỏ nội dung thư.
 2. Popup đọc IndexedDB như bình thường. Quá 150 ms chưa có kết quả thì `useMailbox` hiện bản chụp.
 3. IndexedDB trả lời xong thì dữ liệu thật thay bản chụp. Mở một thư trong lúc đó vẫn được, vì nội dung tải thẳng từ Gmail.
 
-`chrome.storage.session` mất khi đóng trình duyệt, nên lần mở đầu tiên có thể chưa có bản chụp. Khi đó popup báo **Đang mở hộp thư**. Ngắt kết nối một hộp thư thì xóa bản chụp.
+Bản chụp còn nguyên khi tắt trình duyệt, nên lần mở đầu tiên có thể hiện danh sách của lần dùng trước trong chốc lát rồi mới cập nhật. Chỉ khi chưa sync lần nào, hoặc vừa ngắt kết nối một hộp thư, thì mới chưa có bản chụp. Khi đó popup báo **Đang mở hộp thư** nếu IndexedDB trả lời chậm.
 
 ## Luồng thêm tài khoản Google
 

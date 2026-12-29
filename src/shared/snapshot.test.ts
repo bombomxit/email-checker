@@ -10,7 +10,7 @@ const message: GmailMessage = { id: 'm', accountId: 'a', threadId: 't', from: 'x
 beforeEach(async () => {
   await resetDb();
   const store: Record<string, unknown> = {};
-  vi.stubGlobal('chrome', { storage: { session: {
+  vi.stubGlobal('chrome', { storage: { local: {
     get: async (key: string) => ({ [key]: store[key] }),
     set: async (values: object) => void Object.assign(store, JSON.parse(JSON.stringify(values))),
     remove: async (key: string) => { delete store[key]; },
@@ -33,6 +33,6 @@ it('keeps enough to draw the list but no mail content', async () => {
 });
 
 it('never fails a sync when the snapshot cannot be stored', async () => {
-  vi.stubGlobal('chrome', { storage: { session: { set: async () => { throw new Error('quota'); } } } });
+  vi.stubGlobal('chrome', { storage: { local: { set: async () => { throw new Error('quota'); } } } });
   await expect(saveSnapshot()).resolves.toBeUndefined();
 });

@@ -83,9 +83,9 @@ Các tab **Có sao**, **Đã gửi**, **Mọi thư**, **Thùng rác**, thư cũ 
 
 ### Bấm icon mà popup không lên hoặc trắng
 
-Từ 0.3.9, popup không còn chờ sync: danh sách hiện từ bản chụp trong bộ nhớ khi IndexedDB đang bận. Cách làm nằm ở mục Mở popup trong [Kiến trúc](architecture.md).
+Từ 0.3.9, popup không còn chờ sync: danh sách hiện từ bản chụp trong `chrome.storage.local` khi IndexedDB đang bận. Cách làm nằm ở mục Mở popup trong [Kiến trúc](architecture.md).
 
-- Cửa sổ hiện ra với dòng **Đang mở hộp thư**: trình duyệt vừa khởi động nên chưa có bản chụp, chờ lượt sync đầu tiên.
+- Cửa sổ hiện ra với dòng **Đang mở hộp thư**: chưa có bản chụp vì chưa sync lần nào hoặc vừa ngắt kết nối một hộp thư, chờ lượt sync kế tiếp.
 - Không có cửa sổ nào hiện ra: code của extension chưa được chạy, trình duyệt đang chậm. Bấm thử icon của extension khác. Cũng chậm thì xem **Activity Monitor → Memory**: swap cao thì đóng bớt ứng dụng hoặc khởi động lại máy.
 
 ### Không thấy UI hoặc icon mới
@@ -94,6 +94,6 @@ Kiểm tra version trên card, bấm Reload, đóng popup cũ rồi mở popup m
 
 ## Đã kiểm tra tới đâu
 
-Tính đến 29/12/2026, bản 0.3.9 đã chạy trong Chromium với server Google giả lập: kết nối, gia hạn ngầm, đăng nhập lại, sync nền, đọc, tìm kiếm, trả lời, gửi, tải file đính kèm, thao tác thư và xóa dữ liệu.
+Tính đến 29/12/2026, bản 1.0.0 đã chạy trong Chromium với server Google giả lập: kết nối, gia hạn ngầm, đăng nhập lại, sync nền, đọc, tìm kiếm, trả lời, gửi, tải file đính kèm, thao tác thư và xóa dữ liệu.
 
 Ngày 26/12/2026 đã xác nhận đăng nhập và đồng bộ ban đầu với bốn tài khoản thật, gồm Gmail cá nhân và Google Workspace. Ngày 28/12/2026 đã thấy ảnh đại diện hiện đúng trên bốn tài khoản đó. Chưa kiểm tra gửi thư, tải file đính kèm và tốc độ phản hồi trên Gmail thật.
