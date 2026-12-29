@@ -7,3 +7,4 @@ export const SYNC_INTERVAL_MINUTES = 0.5;
 /** Gmail cho 6.000 quota unit/phút/user, mỗi messages.get format=full tốn 60 unit. */
 export const INBOX_WINDOW = 40;
 export const UNREAD_WINDOW = 40;
+export const AUTHOR = { name: 'Sammy Dev', url: 'https://github.com/bombomxit' };

@@ -1,6 +1,7 @@
 {
   "name": "gmail-local-first-extension",
   "private": true,
+  "author": "Sammy Dev (https://github.com/bombomxit)",
   "type": "module",
   "scripts": {
     "dev": "vite",

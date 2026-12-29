@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { sortByPosition } from '@/accounts/account-order';
 import { accountService } from '@/accounts/account-service';
 import { markAccountRead, requestMailAction, undoAccountRead, UNDO_ACTIONS } from '@/actions/mail-actions';
 import { getAdapter } from '@/gmail/adapters';
@@ -29,7 +30,13 @@ export function useMailbox(onApplied: (ids: string[], action: MailAction) => voi
   const [notice, setNotice] = useState<Notice>();
   const [pending, setPending] = useState<PendingAction[]>([]);
   const [snapshot, setSnapshot] = useState<Snapshot>();
-  const accounts = liveAccounts ?? snapshot?.accounts ?? [];
+  /** Thứ tự vừa kéo, dùng ngay trong lúc chờ ghi xuống. */
+  const [order, setOrder] = useState<string[]>();
+  const stored = liveAccounts ?? snapshot?.accounts;
+  const accounts = useMemo(() => {
+    if (!stored || !order) return stored ?? [];
+    return sortByPosition(stored.map((account) => ({ ...account, position: order.includes(account.id) ? order.indexOf(account.id) : undefined })));
+  }, [stored, order]);
   const messages = liveMessages ?? snapshot?.messages ?? [];
   const live = liveAccounts !== undefined && liveMessages !== undefined;
   const loaded = live || snapshot !== undefined;
@@ -120,6 +127,16 @@ export function useMailbox(onApplied: (ids: string[], action: MailAction) => voi
     setNotice({ text: `Đã đánh dấu ${total.toLocaleString('vi-VN')} thư là đã đọc`, undo: () => void undo() });
   };
 
+  const reorder = async (ids: string[]) => {
+    setOrder(ids);
+    try {
+      await accountService.reorderAccounts(ids);
+    } catch (error) {
+      setOrder(undefined);
+      setNotice({ error: true, text: errorMessage(error) });
+    }
+  };
+
   const addDemo = async () => {
     const added: Account[] = [];
     for (const [email, displayName] of DEMO_ACCOUNTS) {
@@ -130,5 +147,5 @@ export function useMailbox(onApplied: (ids: string[], action: MailAction) => voi
     await sync(added);
   };
 
-  return { accounts, messages, pending, loaded, syncing, notice, setNotice, sync, act, markAllRead, addDemo };
+  return { accounts, messages, pending, loaded, syncing, notice, setNotice, sync, act, markAllRead, reorder, addDemo };
 }

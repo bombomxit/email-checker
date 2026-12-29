@@ -2,7 +2,7 @@ import { authorizeGoogle, hasProfileAccess, revokeGoogle, saveToken } from '@/gm
 import { ACCOUNT_COLORS } from '@/shared/constants';
 import { updateBadge } from '@/shared/badge';
 import { withLock } from '@/shared/lock';
-import { clearSnapshot } from '@/shared/snapshot';
+import { clearSnapshot, saveSnapshot } from '@/shared/snapshot';
 import type { Account } from '@/shared/types';
 import { accountRepo } from '@/storage/repositories';
 import { accountLock } from '@/sync/sync-service';
@@ -54,6 +54,11 @@ export const accountService = {
   },
 
   updateAccount: (id: string, changes: Pick<Account, 'displayName' | 'color'>) => accountRepo.update(id, changes),
+
+  async reorderAccounts(ids: string[]): Promise<void> {
+    await accountRepo.reorder(ids);
+    await saveSnapshot();
+  },
 
   async removeAccount(account: Account): Promise<void> {
     if (account.provider === 'google') await revokeGoogle(account.id).catch(() => undefined);

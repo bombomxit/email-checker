@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
   "name": "InboxPilot Local",
-  "version": "1.0.0",
-  "description": "Local-first multi-account Gmail workspace",
+  "version": "1.0.1",
+  "description": "Kiểm tra và đọc thư của nhiều hộp Gmail ngay trong popup. Tác giả: Sammy Dev.",
+  "homepage_url": "https://github.com/bombomxit/email-checker",
   "permissions": [
     "storage",
     "alarms",

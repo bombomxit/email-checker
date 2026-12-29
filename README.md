@@ -1,5 +1,7 @@
 # InboxPilot Local
 
+Phiên bản 1.0.1. Tác giả: [Sammy Dev](https://github.com/bombomxit).
+
 InboxPilot Local là extension kiểm tra thư chưa đọc của nhiều hộp Gmail ngay trong popup: đọc toàn bộ nội dung, tìm kiếm, trả lời, soạn thư, lưu trữ, xóa và đánh dấu đã đọc hết. Đây là Chrome/Edge Manifest V3 extension chạy theo hướng local-first. Token OAuth và dữ liệu email đã đồng bộ nằm trong browser profile của người dùng. Extension không cần domain hoặc backend runtime.
 
 ## Chạy local
@@ -30,7 +32,7 @@ Bản build dùng `chrome.identity.launchWebAuthFlow()` với OAuth client loạ
 3. Khi OAuth app ở chế độ Testing, thêm các tài khoản cần dùng vào **Google Auth Platform → Audience → Test users**. Xem hướng dẫn chi tiết và xử lý lỗi trong [OAuth và xử lý lỗi](docs/oauth-troubleshooting.md).
 4. Chạy `bun run build`, sau đó bấm Reload trên card extension để nạp cấu hình mới.
 
-Bấm **Thêm hộp thư** ở cuối danh sách hộp thư rồi chọn tài khoản Google. Popup đóng lại khi cửa sổ Google hiện ra và tự mở lại khi đăng nhập xong. Google báo "Đã chặn quyền truy cập" thì xem [OAuth và xử lý lỗi](docs/oauth-troubleshooting.md). Nút **Xem thử với thư mẫu** tạo tài khoản demo, không gọi Google.
+Bấm **Thêm hộp thư** ở cuối danh sách hộp thư rồi chọn tài khoản Google. Popup đóng lại khi cửa sổ Google hiện ra và tự mở lại khi đăng nhập xong. Google báo "Access blocked" (403) thì làm theo hướng dẫn hiện ngay trong popup, hoặc xem [OAuth và xử lý lỗi](docs/oauth-troubleshooting.md). Kéo hộp thư lên, xuống ở cột trái để đổi thứ tự. Nút **Xem thử với thư mẫu** tạo tài khoản demo, không gọi Google.
 
 Service worker đặt lịch kiểm tra thư mỗi 30 giây cho mọi tài khoản, kể cả khi không mở popup. Trình duyệt có thể trì hoãn alarm, nhất là khi máy ngủ; thời gian phát hiện còn phụ thuộc Gmail và thời gian sync. Nếu lượt trước chưa xong thì bỏ qua alarm tiếp theo. Gmail Pub/Sub realtime cần backend notification gateway và chưa được bật.
 
@@ -48,3 +50,7 @@ Service worker đặt lịch kiểm tra thư mỗi 30 giây cho mọi tài kho�
 - [Hướng dẫn UI](docs/ui-guide.md)
 - [Spec sản phẩm](docs/superpowers/specs/2026-12-25-gmail-local-first-extension-design.md)
 - [Implementation plan](docs/superpowers/plans/2026-12-25-gmail-local-first-extension.md)
+
+## Tác giả
+
+InboxPilot Local do **Sammy Dev** làm, GitHub [@bombomxit](https://github.com/bombomxit). Báo lỗi hoặc góp ý tại [Issues](https://github.com/bombomxit/email-checker/issues), kèm số phiên bản ở cuối cột hộp thư. Không gửi token, email thật hoặc ảnh chụp có thông tin riêng, vì Issues ai cũng xem được.

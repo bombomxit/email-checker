@@ -1,8 +1,11 @@
 import type { MouseEvent } from 'react';
 import { Moon, PenLine, Settings, Sun, TriangleAlert } from 'lucide-react';
+import { appVersion } from '@/shared/app-version';
+import { AUTHOR } from '@/shared/constants';
 import type { Account } from '@/shared/types';
 import { useTheme } from '@/ui/theme';
 import { needsAttention } from '@/ui/use-mailbox';
+import { useReorder } from '@/ui/use-reorder';
 import { CopyEmail } from './CopyEmail';
 import { AccountStamp, AllStamp, EmptyStamp } from './Stamp';
 
@@ -16,6 +19,7 @@ type Props = {
   onSettings: () => void;
   onReconnect: (account: Account) => void;
   onRetry: (account: Account) => void;
+  onReorder: (ids: string[]) => void;
   onError: (text: string) => void;
 };
 
@@ -24,16 +28,17 @@ const releaseFocus = (event: MouseEvent) => {
   if (event.detail > 0) (event.target as Element).closest('button')?.blur();
 };
 
-export function AccountRail({ accounts, selected, hasDraft, onSelect, onCompose, onAdd, onSettings, onReconnect, onRetry, onError }: Props) {
+export function AccountRail({ accounts, selected, hasDraft, onSelect, onCompose, onAdd, onSettings, onReconnect, onRetry, onReorder, onError }: Props) {
   const { theme, toggleTheme } = useTheme();
+  const { listProps, rowProps } = useReorder(accounts.map((account) => account.id), onReorder);
   const themeLabel = theme === 'dark' ? 'Chuyển sang nền sáng' : 'Chuyển sang nền tối';
   const total = accounts.reduce((sum, account) => sum + account.unreadCount, 0);
   return <aside className="rail" onClick={releaseFocus}>
     <button className="button button-primary compose-button" onClick={onCompose}><PenLine size={15} />{hasDraft ? 'Viết tiếp nháp' : 'Soạn thư'}</button>
     <nav aria-label="Hộp thư">
-      <ul>
+      <ul {...listProps}>
         {accounts.length > 1 && <li><Box name="Tất cả" hint={`${accounts.length} hộp thư`} unread={total} active={selected === 'all'} onClick={() => onSelect('all')} /></li>}
-        {accounts.map((account) => <li key={account.id}>
+        {accounts.map((account, index) => <li key={account.id} {...rowProps(account.id, index)}>
           <Box name={account.displayName} account={account} unread={account.unreadCount} active={selected === account.id || accounts.length === 1} onClick={() => onSelect(account.id)} />
           <CopyEmail email={account.email} onError={onError} />
           {needsAttention(account) && <div className="box-alert">
@@ -52,6 +57,7 @@ export function AccountRail({ accounts, selected, hasDraft, onSelect, onCompose,
     <div className="rail-foot">
       <button className="rail-settings" onClick={onSettings}><Settings size={17} />Cài đặt</button>
       <button className="theme-switch" data-theme={theme} title={themeLabel} aria-label={themeLabel} onClick={toggleTheme}><span><Sun size={15} /></span><span><Moon size={15} /></span></button>
+      <p className="rail-about"><a className="author" href={AUTHOR.url} target="_blank" rel="noreferrer" title={`Tác giả: ${AUTHOR.name}`}>{AUTHOR.name}</a>{appVersion() && <span>v{appVersion()}</span>}</p>
     </div>
   </aside>;
 }

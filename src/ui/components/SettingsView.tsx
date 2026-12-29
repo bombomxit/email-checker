@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { accountService } from '@/accounts/account-service';
 import { DEFAULT_NOTIFICATION_SETTINGS, loadNotificationSettings, saveNotificationSettings, type NotificationSettings } from '@/notifications/notification-settings';
+import { appVersion } from '@/shared/app-version';
+import { AUTHOR } from '@/shared/constants';
 import { errorMessage } from '@/shared/error-message';
 import type { Account } from '@/shared/types';
 import { db } from '@/storage/db';
@@ -14,7 +16,7 @@ type ToggleKey = 'enabled' | 'soundEnabled' | 'groupingEnabled' | 'quietHoursEna
 const SHORTCUTS: [string, string][] = [
   ['J', 'Thư sau'], ['K', 'Thư trước'], ['Enter', 'Mở thư'], ['Esc', 'Quay lại'],
   ['R', 'Trả lời'], ['A', 'Trả lời tất cả'], ['C', 'Soạn thư'], ['/', 'Tìm kiếm'],
-  ['E', 'Lưu trữ'], ['#', 'Xóa'], ['U', 'Đổi đã đọc, chưa đọc'], ['S', 'Gắn hoặc bỏ sao'], ['X', 'Chọn thư'], ['⌘ Enter', 'Gửi thư'],
+  ['E', 'Lưu trữ'], ['#', 'Xóa'], ['U', 'Đổi đã đọc, chưa đọc'], ['S', 'Gắn hoặc bỏ sao'], ['X', 'Chọn thư'], ['⌘ Enter', 'Gửi thư'], ['Alt ↑ ↓', 'Đổi chỗ hộp thư'],
 ];
 
 export function SettingsView({ accounts, onBack, onAdd, onReconnect, onCleared, onError }: { accounts: Account[]; onBack: () => void; onAdd: () => void; onReconnect: (account: Account) => void; onCleared: () => void; onError: (text: string) => void }) {
@@ -101,6 +103,12 @@ export function SettingsView({ accounts, onBack, onAdd, onReconnect, onCleared, 
         <h2>Dữ liệu trên máy này</h2>
         <p>Thư đã tải, thư nháp và phiên đăng nhập chỉ nằm trong trình duyệt này. Xóa ở đây không ảnh hưởng tới thư trong Gmail.</p>
         <ConfirmButton label="Xóa toàn bộ dữ liệu" className="button button-quiet-danger" question="Ngắt mọi hộp thư và xóa hết dữ liệu trên máy này?" confirmLabel="Xóa hết" danger disabled={busy} onConfirm={() => void clearAll()} />
+      </section>
+
+      <section>
+        <h2>Giới thiệu</h2>
+        <div className="setting"><span className="setting-text">Phiên bản</span><span>InboxPilot {appVersion() ? `v${appVersion()}` : '(bản chạy thử)'}</span></div>
+        <div className="setting"><span className="setting-text">Tác giả</span><a className="author" href={AUTHOR.url} target="_blank" rel="noreferrer">{AUTHOR.name}</a></div>
       </section>
     </div>
   </section>;

@@ -40,6 +40,16 @@ describe('account service', () => {
     expect(await accountService.listMissingPhotoAccess()).toEqual([old.account.id]);
   });
 
+  it('keeps the dragged order through later updates and puts new mailboxes last', async () => {
+    const emails = async () => (await accountService.listAccounts()).map((account) => account.email);
+    const [a, b, c] = [await accountService.addMockAccount('a@gmail.com'), await accountService.addMockAccount('b@gmail.com'), await accountService.addMockAccount('c@gmail.com')];
+    expect(await emails()).toEqual(['a@gmail.com', 'b@gmail.com', 'c@gmail.com']);
+    await accountService.reorderAccounts([c.id, a.id, b.id]);
+    await accountRepo.update(a.id, { unreadCount: 3, status: 'connected' });
+    await accountService.addMockAccount('0-moi@gmail.com');
+    expect(await emails()).toEqual(['c@gmail.com', 'a@gmail.com', 'b@gmail.com', '0-moi@gmail.com']);
+  });
+
   it('suggests a readable name and an unused stamp colour', async () => {
     expect([suggestName('lan.pham@gmail.com'), suggestName('lan@congty.vn')]).toEqual(['lan.pham', 'Congty']);
     const a = await accountService.addMockAccount('a@gmail.com');

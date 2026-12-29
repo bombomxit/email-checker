@@ -192,7 +192,7 @@ export function App() {
 
   const readingAccount = screen.name === 'read' ? accountOf(screen.accountId) : undefined;
   return <div className="app">
-    <AccountRail accounts={accounts} selected={accountId} hasDraft={hasDraft} onSelect={selectAccount} onCompose={composeNew} onAdd={() => addAccount()} onSettings={() => setScreen({ name: 'settings' })} onReconnect={(account) => addAccount(account.email)} onRetry={(account) => void mailbox.sync([account])} onError={showError} />
+    <AccountRail accounts={accounts} selected={accountId} hasDraft={hasDraft} onSelect={selectAccount} onCompose={composeNew} onAdd={() => addAccount()} onSettings={() => setScreen({ name: 'settings' })} onReconnect={(account) => addAccount(account.email)} onRetry={(account) => void mailbox.sync([account])} onReorder={(ids) => void mailbox.reorder(ids)} onError={showError} />
     <main className="content">
       <ListView
         feed={{ ...feed, loading: feed.loading || pendingSearch }}

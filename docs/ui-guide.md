@@ -36,7 +36,9 @@ Chữ dùng Be Vietnam Pro, đóng gói sẵn trong extension. Chrome chèn `fon
 
 800×600 là kích thước lớn nhất Chrome cho phép. Cột trái 212px là hộp thư, phần còn lại đổi theo màn đang mở. Danh sách luôn nằm trong DOM và chỉ ẩn đi, để quay lại đúng vị trí cuộn.
 
-- Cột trái: ô tem trống **Thêm hộp thư** nằm ngay sau hộp thư cuối cùng, vì nó thêm vào chính danh sách đó. Chữ có hai dòng như các hộp thư để cả cột thẳng hàng. Cuối cột chỉ có **Cài đặt** và công tắc sáng/tối.
+- Cột trái: ô tem trống **Thêm hộp thư** nằm ngay sau hộp thư cuối cùng, vì nó thêm vào chính danh sách đó. Chữ có hai dòng như các hộp thư để cả cột thẳng hàng. Cuối cột có **Cài đặt**, công tắc sáng/tối và một dòng nhỏ ở giữa ghi tên tác giả, phiên bản. Tên tác giả có màu riêng là `--author`, không dùng màu này cho thứ khác. Tên app không ghi ở cột trái, chỉ có trong mục **Giới thiệu** cuối màn Cài đặt.
+- Kéo hộp thư ở cột trái để đổi thứ tự (`use-reorder.ts`), hoặc chọn hộp rồi bấm Alt cùng mũi tên. **Tất cả** luôn ở đầu, hộp mới thêm nằm cuối. Nhích dưới 5px vẫn là bấm, Esc lúc đang kéo chỉ hủy kéo. Thứ tự này dùng chung cho Cài đặt và ô chọn người gửi.
+- Màn **Thêm hộp thư** luôn hiện hướng dẫn Test users: trước khi chọn tài khoản, trong lúc cửa sổ Google đang mở và sau khi cửa sổ đóng. Không gập lại, vì popup không biết Google đang hiện trang chặn.
 - Bấm chuột vào nút ở cột trái thì nhả focus ngay. Giữ focus thì lần gõ phím sau Chrome vẽ viền quanh nút đó. Đi bằng phím Tab vẫn có viền.
 
 - Hàng tab có 6 mục nên số từ 1.000 viết gọn (`3,9k`), rê chuột thấy số đủ. Riêng số chưa đọc ghi đủ tới 9.999. Thêm tab hoặc đổi tên dài hơn phải kiểm tra lại với số lớn.

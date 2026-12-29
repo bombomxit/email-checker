@@ -33,13 +33,13 @@ Gmail trả 403 cho nhiều nguyên nhân khác nhau. `classifyError()` đọc `
 - Gmail API chưa bật trong Google Cloud project: bật API rồi thử lại.
 - Thiếu quyền Gmail: kết nối lại và tick quyền đọc thư ở màn hình Google.
 
-### Google báo "Đã chặn quyền truy cập" (403 `access_denied`)
+### Google báo "Access blocked" hoặc "Đã chặn quyền truy cập" (403 `access_denied`)
 
 App trên Google Cloud đang ở chế độ Testing, nên chỉ email có trong danh sách Test users mới đăng nhập được. Đây là cài đặt của Google, không sửa được bằng code.
 
 Thêm tài khoản vào danh sách thử nghiệm:
 
-1. Đăng nhập Google Cloud bằng tài khoản quản lý project OAuth của extension. Trong popup InboxPilot, mở phần trợ giúp về lỗi bị chặn và bấm **trang Audience trên Google Cloud**. Cũng có thể vào Google Cloud, chọn đúng project, mở **Google Auth Platform → Audience**.
+1. Đăng nhập Google Cloud bằng tài khoản quản lý project OAuth của extension. Trong popup InboxPilot, mở **Thêm hộp thư** và bấm **trang Audience** trong ô hướng dẫn. Cũng có thể vào Google Cloud, chọn đúng project, mở **Google Auth Platform → Audience**.
 2. Kiểm tra **Publishing status** là **Testing**. Trong mục **Test users**, bấm **Add users**.
 3. Nhập từng địa chỉ Gmail hoặc Google Workspace cần kết nối, nhấn Enter sau mỗi địa chỉ để địa chỉ xuất hiện thành một dòng trong danh sách. Bấm **Save**. Nếu hộp thoại vẫn mở, kiểm tra các địa chỉ đã hiện thành dòng rồi bấm **Save** lại.
 4. Chờ hộp thoại đóng và xác nhận các địa chỉ xuất hiện trong bảng **Test users**. Google Cloud hiển thị số người dùng trên tổng giới hạn 100.
@@ -90,10 +90,10 @@ Từ 0.3.9, popup không còn chờ sync: danh sách hiện từ bản chụp tr
 
 ### Không thấy UI hoặc icon mới
 
-Kiểm tra version trên card, bấm Reload, đóng popup cũ rồi mở popup mới. Icon trên toolbar vẫn là bản cũ thì xóa extension rồi Load unpacked lại từ `dist/`. Cách này xóa tài khoản và thư nháp đã lưu trong extension, phải đăng nhập lại.
+Kiểm tra version ở cuối cột hộp thư hoặc trên card, bấm Reload, đóng popup cũ rồi mở popup mới. Icon trên toolbar vẫn là bản cũ thì xóa extension rồi Load unpacked lại từ `dist/`. Cách này xóa tài khoản và thư nháp đã lưu trong extension, phải đăng nhập lại.
 
 ## Đã kiểm tra tới đâu
 
-Tính đến 29/12/2026, bản 1.0.0 đã chạy trong Chromium với server Google giả lập: kết nối, gia hạn ngầm, đăng nhập lại, sync nền, đọc, tìm kiếm, trả lời, gửi, tải file đính kèm, thao tác thư và xóa dữ liệu.
+Tính đến 29/12/2026, bản 1.0.1 đã chạy trong Chromium với server Google giả lập: kết nối, gia hạn ngầm, đăng nhập lại, sync nền, đọc, tìm kiếm, trả lời, gửi, tải file đính kèm, thao tác thư, đổi thứ tự hộp thư và xóa dữ liệu.
 
 Ngày 26/12/2026 đã xác nhận đăng nhập và đồng bộ ban đầu với bốn tài khoản thật, gồm Gmail cá nhân và Google Workspace. Ngày 28/12/2026 đã thấy ảnh đại diện hiện đúng trên bốn tài khoản đó. Chưa kiểm tra gửi thư, tải file đính kèm và tốc độ phản hồi trên Gmail thật.

@@ -1,7 +1,7 @@
 export type AccountStatus='connected'|'syncing'|'needs_reauth'|'offline'|'error';
 /** Tổng số thư từng mục do Gmail trả về, không phụ thuộc phần đã tải về máy. */
 export interface MailCounts { inbox:number; starred:number; sent:number; trash:number; all:number; }
-export interface Account { id:string; email:string; displayName:string; avatarUrl?:string; color:string; status:AccountStatus; unreadCount:number; lastSyncedAt?:number; provider?:'mock'|'google'; lastError?:string; /** Ngày của thư cũ nhất trong cửa sổ đã sync. Không có nghĩa là cả INBOX đã nằm trong cache. */ windowEnd?:number; counts?:MailCounts; }
+export interface Account { id:string; email:string; displayName:string; avatarUrl?:string; color:string; status:AccountStatus; unreadCount:number; lastSyncedAt?:number; provider?:'mock'|'google'; lastError?:string; /** Ngày của thư cũ nhất trong cửa sổ đã sync. Không có nghĩa là cả INBOX đã nằm trong cache. */ windowEnd?:number; counts?:MailCounts; /** Vị trí người dùng đã kéo tới. Chưa kéo lần nào thì không có. */ position?:number; }
 export interface GmailLabel { id:string; accountId:string; name:string; color?:string; }
 export interface Attachment { id:string; filename:string; mimeType:string; size:number; contentId?:string; }
 /** attachments không có nghĩa là mới tải header, phải tải đủ nội dung trước khi đọc. */

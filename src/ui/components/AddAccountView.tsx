@@ -29,6 +29,7 @@ export function AddAccountView({ connect, accounts, onBack, onOpen, onDemo }: Pr
           <h1>Chọn tài khoản ở cửa sổ Google</h1>
           <p>Chọn email rồi bấm cho phép. Xong là InboxPilot tự mở lại đúng chỗ này.</p>
           <div className="add-actions"><button className="button" onClick={() => void connect.reset()}>Hủy</button></div>
+          <TestUserHelp title={BLOCKED_TITLE} last="Đóng cửa sổ Google rồi thử lại." />
         </>}
         {state?.phase === 'syncing' && <>
           <h1>Đang lấy thư về</h1>
@@ -53,19 +54,23 @@ function Start({ first, onStart, onDemo }: { first: boolean; onStart: () => void
       <GoogleButton label="Chọn tài khoản Google" onClick={onStart} />
       {onDemo && <button className="text-button" onClick={onDemo}>Xem thử với thư mẫu</button>}
     </div>
-    <details className="add-help"><summary>Google báo “Đã chặn quyền truy cập”?</summary><BlockedHelp /></details>
+    <TestUserHelp title="Email mới phải thêm vào Test users trước" last="Quay lại đây và chọn tài khoản." />
   </>;
 }
 
-function BlockedHelp() {
-  return <>
+const BLOCKED_TITLE = 'Google báo “Access blocked” (lỗi 403)?';
+
+/** App OAuth đang ở chế độ Testing, email chưa có trong Test users thì Google chặn. */
+function TestUserHelp({ title, last, alert }: { title: string; last: string; alert?: boolean }) {
+  return <section className="add-help" data-alert={alert || undefined}>
+    <h2>{title}</h2>
     <ol>
-      <li>Mở <a href={oauthAudienceUrl()} target="_blank" rel="noreferrer">trang Audience trên Google Cloud<ExternalLink size={12} /></a> bằng tài khoản quản lý app.</li>
-      <li>Ở mục Test users, thêm email bạn muốn kết nối rồi lưu.</li>
-      <li>Quay lại đây và thử lại.</li>
+      <li>Mở <a href={oauthAudienceUrl()} target="_blank" rel="noreferrer">trang Audience<ExternalLink size={12} /></a> bằng tài khoản quản lý Google Cloud.</li>
+      <li>Ở Test users, bấm Add users, nhập email rồi bấm Save.</li>
+      <li>{last}</li>
     </ol>
     <p>Mail công ty vẫn bị chặn sau bước này thì cần quản trị viên Google Workspace cho phép app.</p>
-  </>;
+  </section>;
 }
 
 function Failed({ code, text, onRetry }: { code: string; text: string; onRetry: () => void }) {
@@ -74,7 +79,7 @@ function Failed({ code, text, onRetry }: { code: string; text: string; onRetry: 
   return <>
     <h1>Chưa thêm được hộp thư</h1>
     <p>{closed ? 'Cửa sổ Google đã đóng trước khi cấp quyền. Nếu bạn tự đóng, chỉ cần thử lại.' : `${text}.`}</p>
-    {closed && <div className="add-blocked"><h2>Nếu Google báo “Đã chặn quyền truy cập”</h2><BlockedHelp /></div>}
+    {closed && <TestUserHelp title={BLOCKED_TITLE} last="Bấm Thử lại." alert />}
     <div className="add-actions"><GoogleButton label="Thử lại" onClick={onRetry} /></div>
   </>;
 }

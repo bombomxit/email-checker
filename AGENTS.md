@@ -13,6 +13,7 @@ Chrome/Edge Manifest V3 extension quản lý nhiều tài khoản Gmail theo hư
 - Việc nào kéo dài hoặc mở cửa sổ khác (đăng nhập, gửi thư, sync) phải chạy ở service worker, vì popup đóng ngay khi mất focus.
 - Manifest giữ `key` ổn định để extension ID không đổi. Không xóa hoặc tạo lại key nếu chưa hiểu tác động OAuth.
 - Với thay đổi OAuth, kiểm tra cả `public/manifest.json`, `src/gmail/google-auth.ts`, `src/gmail/google-gmail-adapter.ts` và bundle `dist/`.
+- Tăng version thì sửa `version` trong `public/manifest.json` và dòng phiên bản đầu `README.md`. UI tự đọc từ manifest. Tên tác giả nằm ở `AUTHOR` trong `src/shared/constants.ts`, `description` của manifest, `author` của `package.json` và `README.md`.
 - Với thay đổi UI, kiểm tra mọi màn trong popup (danh sách, đọc, soạn, thêm hộp thư, cài đặt) ở cả light và dark. Giữ trạng thái loading, empty, error và disabled rõ ràng.
 
 ## Lệnh chuẩn
@@ -34,13 +35,13 @@ Extension chỉ có một trang là `popup.html`, 800×600. Dashboard và trang 
 - `src/ui/components/` — cột hộp thư, danh sách, màn đọc, soạn thư, thêm hộp thư, cài đặt, toast, iframe hiển thị email.
 - `src/ui/theme.ts` — chọn nền sáng hoặc tối.
 - `src/ui/feed.ts` — thứ tự tab, số đếm, chọn và sắp xếp thư (hàm thuần, có test). `use-feed.ts` tải thư cũ và kết quả tìm kiếm.
-- `src/ui/use-mailbox.ts` — tài khoản, cache và thao tác thư cho UI.
+- `src/ui/use-mailbox.ts` — tài khoản, cache và thao tác thư cho UI. `use-reorder.ts` kéo thả đổi thứ tự hộp thư.
 - `src/gmail/google-auth.ts` — Chrome Identity OAuth, lưu token, gia hạn ngầm và revoke.
 - `src/gmail/gmail-http.ts` — gọi Gmail API, phân loại lỗi, retry khi chạm quota.
 - `src/gmail/google-gmail-adapter.ts` — chuẩn hóa thư, số đếm và thao tác Gmail. `mime.ts` dựng thư gửi đi.
 - `src/gmail/mock-gmail-adapter.ts` — dữ liệu demo deterministic.
 - `src/gmail/adapters.ts` — chọn adapter theo tài khoản.
-- `src/accounts/` — `account-service.ts` kết nối, đổi tên, ngắt kết nối. `connect-flow.ts` giữ tiến trình đăng nhập.
+- `src/accounts/` — `account-service.ts` kết nối, đổi tên, đổi thứ tự, ngắt kết nối. `account-order.ts` xếp theo `position`. `connect-flow.ts` giữ tiến trình đăng nhập.
 - `src/actions/` — thao tác thư và hoàn tác, trả lời, gửi thư.
 - `src/storage/` — Dexie/IndexedDB database và repositories.
 - `src/sync/` — snapshot INBOX, sync state, concurrency và backoff.
